@@ -2,7 +2,7 @@ name: web-e2e
 
 on:
   pull_request:
-    branches: ['main', 'major/shionlib-next']
+    branches: ['main', 'dev']
     paths:
       - 'apps/web/**'
       - 'apps/api/**'
@@ -14,7 +14,7 @@ on:
       - 'docker/scripts/cap-site-key.sh'
       - '.github/workflows/web-e2e.yml'
   push:
-    branches: ['main', 'major/shionlib-next']
+    branches: ['main', 'dev']
     paths:
       - 'apps/web/**'
       - 'apps/api/**'

@@ -2,7 +2,7 @@ name: web
 
 on:
   pull_request:
-    branches: ['main', 'major/shionlib-next']
+    branches: ['main', 'dev']
     paths:
       - 'apps/web/**'
       - 'apps/api/openapi/openapi.json'
@@ -10,7 +10,7 @@ on:
       - '.claude/skills/web-frontend/**'
       - '.github/workflows/web.yml'
   push:
-    branches: ['main', 'major/shionlib-next']
+    branches: ['main', 'dev']
     paths:
       - 'apps/web/**'
       - 'apps/api/openapi/openapi.json'
