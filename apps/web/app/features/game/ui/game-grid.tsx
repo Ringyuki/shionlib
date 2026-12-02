@@ -6,7 +6,7 @@ import { listStart } from '~/shared/http/paging'
 import { usePageTurn } from '~/shared/route/use-page-turn'
 import { worksPageSize, type GameSummary, type Works } from '../game'
 import { searchInOrder, workOrders } from '../game-order'
-import { GameTile } from './game-tile'
+import { GameCard, gameCardMin } from './game-card'
 import { OrderSelect } from './order-select'
 
 type GameGridProps = {
@@ -29,7 +29,7 @@ export function GameGrid({ label, works, empty, sortable, renderNote }: GameGrid
       items={works.games}
       itemKey="id"
       layout="grid"
-      gridMin="9rem"
+      gridMin={gameCardMin}
       gridGap="md"
       manual
       pagination
@@ -52,7 +52,7 @@ export function GameGrid({ label, works, empty, sortable, renderNote }: GameGrid
       }
       renderEmpty={() => empty}
     >
-      {({ item }) => <GameTile game={item} dated="year" note={renderNote?.(item)} />}
+      {({ item }) => <GameCard game={item} note={renderNote?.(item)} />}
     </DataList>
   )
 }

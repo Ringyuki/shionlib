@@ -1,6 +1,6 @@
 import { DataList, Stack } from '@hina-ui/react'
 import { useLocale, useTranslations } from 'use-intl'
-import { GameTile, type GameSummary } from '~/features/game'
+import { GameCard, gameCardMin, type GameSummary } from '~/features/game'
 import { sitePaths } from '~/features/shell'
 import type { Block } from '../home'
 import { BlockFailure } from './block-failure'
@@ -16,8 +16,8 @@ export function HotGames({ block }: { block: Block<GameSummary[]> }) {
         more={{ label: t('library'), to: sitePaths(locale).games }}
       />
       {block.ok ? (
-        <DataList items={block.data} itemKey="id" layout="grid" gridMin="9rem" gridGap="md">
-          {({ item }) => <GameTile game={item} dated="year" />}
+        <DataList items={block.data} itemKey="id" layout="grid" gridMin={gameCardMin} gridGap="md">
+          {({ item }) => <GameCard game={item} />}
         </DataList>
       ) : (
         <BlockFailure />
