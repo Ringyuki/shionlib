@@ -158,6 +158,20 @@ func (_c *CatalogSourceLinkCreate) SetNillableLastError(v *string) *CatalogSourc
 	return _c
 }
 
+// SetScreenedAt sets the "screened_at" field.
+func (_c *CatalogSourceLinkCreate) SetScreenedAt(v time.Time) *CatalogSourceLinkCreate {
+	_c.mutation.SetScreenedAt(v)
+	return _c
+}
+
+// SetNillableScreenedAt sets the "screened_at" field if the given value is not nil.
+func (_c *CatalogSourceLinkCreate) SetNillableScreenedAt(v *time.Time) *CatalogSourceLinkCreate {
+	if v != nil {
+		_c.SetScreenedAt(*v)
+	}
+	return _c
+}
+
 // SetCreated sets the "created" field.
 func (_c *CatalogSourceLinkCreate) SetCreated(v time.Time) *CatalogSourceLinkCreate {
 	_c.mutation.SetCreated(v)
@@ -371,6 +385,10 @@ func (_c *CatalogSourceLinkCreate) createSpec() (*CatalogSourceLink, *sqlgraph.C
 	if value, ok := _c.mutation.LastError(); ok {
 		_spec.SetField(catalogsourcelink.FieldLastError, field.TypeString, value)
 		_node.LastError = &value
+	}
+	if value, ok := _c.mutation.ScreenedAt(); ok {
+		_spec.SetField(catalogsourcelink.FieldScreenedAt, field.TypeTime, value)
+		_node.ScreenedAt = &value
 	}
 	if value, ok := _c.mutation.Created(); ok {
 		_spec.SetField(catalogsourcelink.FieldCreated, field.TypeTime, value)
@@ -633,6 +651,24 @@ func (u *CatalogSourceLinkUpsert) UpdateLastError() *CatalogSourceLinkUpsert {
 // ClearLastError clears the value of the "last_error" field.
 func (u *CatalogSourceLinkUpsert) ClearLastError() *CatalogSourceLinkUpsert {
 	u.SetNull(catalogsourcelink.FieldLastError)
+	return u
+}
+
+// SetScreenedAt sets the "screened_at" field.
+func (u *CatalogSourceLinkUpsert) SetScreenedAt(v time.Time) *CatalogSourceLinkUpsert {
+	u.Set(catalogsourcelink.FieldScreenedAt, v)
+	return u
+}
+
+// UpdateScreenedAt sets the "screened_at" field to the value that was provided on create.
+func (u *CatalogSourceLinkUpsert) UpdateScreenedAt() *CatalogSourceLinkUpsert {
+	u.SetExcluded(catalogsourcelink.FieldScreenedAt)
+	return u
+}
+
+// ClearScreenedAt clears the value of the "screened_at" field.
+func (u *CatalogSourceLinkUpsert) ClearScreenedAt() *CatalogSourceLinkUpsert {
+	u.SetNull(catalogsourcelink.FieldScreenedAt)
 	return u
 }
 
@@ -934,6 +970,27 @@ func (u *CatalogSourceLinkUpsertOne) UpdateLastError() *CatalogSourceLinkUpsertO
 func (u *CatalogSourceLinkUpsertOne) ClearLastError() *CatalogSourceLinkUpsertOne {
 	return u.Update(func(s *CatalogSourceLinkUpsert) {
 		s.ClearLastError()
+	})
+}
+
+// SetScreenedAt sets the "screened_at" field.
+func (u *CatalogSourceLinkUpsertOne) SetScreenedAt(v time.Time) *CatalogSourceLinkUpsertOne {
+	return u.Update(func(s *CatalogSourceLinkUpsert) {
+		s.SetScreenedAt(v)
+	})
+}
+
+// UpdateScreenedAt sets the "screened_at" field to the value that was provided on create.
+func (u *CatalogSourceLinkUpsertOne) UpdateScreenedAt() *CatalogSourceLinkUpsertOne {
+	return u.Update(func(s *CatalogSourceLinkUpsert) {
+		s.UpdateScreenedAt()
+	})
+}
+
+// ClearScreenedAt clears the value of the "screened_at" field.
+func (u *CatalogSourceLinkUpsertOne) ClearScreenedAt() *CatalogSourceLinkUpsertOne {
+	return u.Update(func(s *CatalogSourceLinkUpsert) {
+		s.ClearScreenedAt()
 	})
 }
 
@@ -1403,6 +1460,27 @@ func (u *CatalogSourceLinkUpsertBulk) UpdateLastError() *CatalogSourceLinkUpsert
 func (u *CatalogSourceLinkUpsertBulk) ClearLastError() *CatalogSourceLinkUpsertBulk {
 	return u.Update(func(s *CatalogSourceLinkUpsert) {
 		s.ClearLastError()
+	})
+}
+
+// SetScreenedAt sets the "screened_at" field.
+func (u *CatalogSourceLinkUpsertBulk) SetScreenedAt(v time.Time) *CatalogSourceLinkUpsertBulk {
+	return u.Update(func(s *CatalogSourceLinkUpsert) {
+		s.SetScreenedAt(v)
+	})
+}
+
+// UpdateScreenedAt sets the "screened_at" field to the value that was provided on create.
+func (u *CatalogSourceLinkUpsertBulk) UpdateScreenedAt() *CatalogSourceLinkUpsertBulk {
+	return u.Update(func(s *CatalogSourceLinkUpsert) {
+		s.UpdateScreenedAt()
+	})
+}
+
+// ClearScreenedAt clears the value of the "screened_at" field.
+func (u *CatalogSourceLinkUpsertBulk) ClearScreenedAt() *CatalogSourceLinkUpsertBulk {
+	return u.Update(func(s *CatalogSourceLinkUpsert) {
+		s.ClearScreenedAt()
 	})
 }
 

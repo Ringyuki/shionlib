@@ -1,7 +1,7 @@
 import { Button, DataList, Empty } from '@hina-ui/react'
 import { SearchX } from 'lucide-react'
 import { useTranslations } from 'use-intl'
-import { GameTile } from '~/features/game'
+import { GameCard, gameCardMin } from '~/features/game'
 import { listStart } from '~/shared/http/paging'
 import {
   narrowedToResources,
@@ -40,7 +40,7 @@ export function LibraryList({
       items={content.games}
       itemKey="id"
       layout="grid"
-      gridMin="9rem"
+      gridMin={gameCardMin}
       gridGap="md"
       manual
       pagination
@@ -84,7 +84,7 @@ export function LibraryList({
         />
       )}
     >
-      {({ item }) => <GameTile game={item} dated="year" />}
+      {({ item }) => <GameCard game={item} />}
     </DataList>
   )
 }

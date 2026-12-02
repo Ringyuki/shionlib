@@ -1,5 +1,6 @@
 import { Card, Inline, Stack, Tag, Text, Time } from '@hina-ui/react'
 import { Hash } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useFormatter, useLocale, useMessages, useTranslations } from 'use-intl'
 import { labelOf } from '~/shared/i18n/labels'
@@ -15,7 +16,9 @@ import {
 import { GameCover } from './game-cover'
 import { PlatformTag } from './platform-tag'
 
-export function GameCard({ game }: { game: GameSummary }) {
+export const gameCardMin = '22rem'
+
+export function GameCard({ game, note }: { game: GameSummary; note?: ReactNode }) {
   const t = useTranslations('game')
   const locale = useLocale()
   const format = useFormatter()
@@ -27,11 +30,14 @@ export function GameCard({ game }: { game: GameSummary }) {
   return (
     <Card padded={false} className="hn-interactive h-full overflow-hidden">
       <Link to={gamePath(locale, game.id)} prefetch="intent" className="block h-full">
-        <Stack gap="sm" justify="between" className="h-full p-3">
+        <Stack gap="sm" className="h-full p-3">
           <Inline gap="md" align="start" wrap={false}>
             <GameCover game={game} className="w-18.75 shrink-0 rounded-md" />
-            <Stack gap="xs" className="min-w-0">
-              <Text weight="medium" className="line-clamp-2">
+            <Stack gap="xs" className="min-w-0 flex-1">
+              <Text
+                weight="medium"
+                className={original === undefined ? 'line-clamp-2' : 'line-clamp-1'}
+              >
                 {gameTitle(game, locale)}
               </Text>
               {original !== undefined && (
@@ -51,24 +57,28 @@ export function GameCard({ game }: { game: GameSummary }) {
                     : format.dateTime(released, { dateStyle: 'medium' })}
                 </Text>
               </Inline>
-              {tags.length > 0 && (
-                <Inline gap="xs">
-                  {tags.map(tag => (
-                    <Tag key={tag.id} size="sm" className="max-w-full">
-                      <Hash aria-hidden />
-                      <Text as="span" size="xs" truncate>
-                        {tag.name}
-                      </Text>
-                    </Tag>
-                  ))}
-                </Inline>
-              )}
+              {note ?? (tags.length > 0 && <GameTags tags={tags} />)}
             </Stack>
           </Inline>
           <ResourceSummary resources={game.resources} />
         </Stack>
       </Link>
     </Card>
+  )
+}
+
+function GameTags({ tags }: { tags: NonNullable<GameSummary['tags']> }) {
+  return (
+    <Inline gap="xs" className="h-5 overflow-hidden">
+      {tags.map(tag => (
+        <Tag key={tag.id} size="sm" className="max-w-full">
+          <Hash aria-hidden />
+          <Text as="span" size="xs" truncate>
+            {tag.name}
+          </Text>
+        </Tag>
+      ))}
+    </Inline>
   )
 }
 

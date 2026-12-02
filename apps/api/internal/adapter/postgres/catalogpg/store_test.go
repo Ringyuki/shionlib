@@ -180,6 +180,104 @@ func TestReapplyReplacesChildRowsAndRecountsTags(t *testing.T) {
 	}
 }
 
+func TestScreeningAGameHidesItOnceAndMarksTheLink(t *testing.T) {
+	ctx := context.Background()
+	db := pgtest.New(t)
+	store := catalogpg.NewStore(db.Ent)
+	creator := db.User(t)
+	id, _, err := store.ApplyGame(ctx, catalog.SourceHikarinagi, fullGame(), creator, syncedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := catalog.Ref{Source: catalog.SourceHikarinagi, Entity: catalog.EntityGame, ExternalID: "77"}
+	if screening, err := store.GameScreening(ctx, ref, id); err != nil || screening != (catalog.Screening{}) {
+		t.Fatalf("a fresh game is unscreened and holds nothing: %+v %v", screening, err)
+	}
+	if err := store.ScreenGame(ctx, ref, id, true, syncedAt.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if row, err := db.Ent.Game.Get(ctx, id); err != nil || row.Status != 2 {
+		t.Fatalf("screened game %+v %v", row, err)
+	}
+	link, err := db.Ent.CatalogSourceLink.Query().Where(catalogsourcelink.LocalID(id), catalogsourcelink.Entity("game")).Only(ctx)
+	if err != nil || link.ScreenedAt == nil || !link.ScreenedAt.Equal(syncedAt.Add(time.Minute)) {
+		t.Fatalf("link %+v %v", link, err)
+	}
+	if screening, err := store.GameScreening(ctx, ref, id); err != nil || !screening.Screened {
+		t.Fatalf("screening is remembered: %+v %v", screening, err)
+	}
+	if err := db.Ent.Game.UpdateOneID(id).SetStatus(1).Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := store.ApplyGame(ctx, catalog.SourceHikarinagi, fullGame(), creator, syncedAt.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if row, err := db.Ent.Game.Get(ctx, id); err != nil || row.Status != 1 {
+		t.Fatalf("syncing again keeps the status an admin gave: %+v %v", row, err)
+	}
+	if link, err := db.Ent.CatalogSourceLink.Get(ctx, link.ID); err != nil || !link.ScreenedAt.Equal(syncedAt.Add(time.Minute)) {
+		t.Fatalf("syncing again keeps the screening: %+v %v", link, err)
+	}
+}
+
+func TestGameScreeningSeesResourcesAndCompositions(t *testing.T) {
+	ctx := context.Background()
+	db := pgtest.New(t)
+	store := catalogpg.NewStore(db.Ent)
+	creator := db.User(t)
+	ref := catalog.Ref{Source: catalog.SourceHikarinagi, Entity: catalog.EntityGame, ExternalID: "1"}
+	withResource := db.Game(t)
+	db.Ent.GameDownloadResource.Create().SetGameID(withResource).SetCreatorID(creator).ExecX(ctx)
+	withComposition := db.Game(t)
+	db.Ent.Composition.Create().SetGameID(withComposition).SetCreatorID(creator).SetBase(json.RawMessage(`{}`)).SetDetails(json.RawMessage(`{}`)).SetState("draft").ExecX(ctx)
+	bare := db.Game(t)
+	for game, want := range map[int]bool{withResource: true, withComposition: true, bare: false} {
+		screening, err := store.GameScreening(ctx, ref, game)
+		if err != nil || screening.Screened || screening.HasResources != want {
+			t.Fatalf("game %d: %+v %v, want resources %v", game, screening, err, want)
+		}
+	}
+	if err := store.ScreenGame(ctx, ref, bare, false, syncedAt); err != nil {
+		t.Fatal(err)
+	}
+	if row, err := db.Ent.Game.Get(ctx, bare); err != nil || row.Status != 1 {
+		t.Fatalf("screening without hiding keeps the game shown: %+v %v", row, err)
+	}
+}
+
+func TestUnscreenedListsOnlyGameLinksStillToScreen(t *testing.T) {
+	ctx := context.Background()
+	db := pgtest.New(t)
+	store := catalogpg.NewStore(db.Ent)
+	link := func(entity catalog.Entity, externalID string, local int, mutate func(*ent.CatalogSourceLinkCreate)) {
+		create := db.Ent.CatalogSourceLink.Create().SetSource(catalog.SourceHikarinagi).SetEntity(string(entity)).SetExternalID(externalID).SetLocalID(local).SetSyncedAt(syncedAt)
+		if mutate != nil {
+			mutate(create)
+		}
+		create.ExecX(ctx)
+	}
+	link(catalog.EntityGame, "1", db.Game(t), func(c *ent.CatalogSourceLinkCreate) { c.SetFailures(2) })
+	link(catalog.EntityGame, "2", db.Game(t), nil)
+	link(catalog.EntityGame, "3", db.Game(t), func(c *ent.CatalogSourceLinkCreate) { c.SetScreenedAt(syncedAt) })
+	link(catalog.EntityGame, "4", db.Game(t), func(c *ent.CatalogSourceLinkCreate) { c.SetMissingAt(syncedAt) })
+	link(catalog.EntityGame, "5", db.Game(t), func(c *ent.CatalogSourceLinkCreate) { c.SetExcludedAt(syncedAt) })
+	link(catalog.EntityDeveloper, "6", 6, nil)
+	link(catalog.EntityGame, "7", db.Game(t), nil)
+	refs, err := store.Unscreened(ctx, catalog.SourceHikarinagi, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	game := func(id string) catalog.Ref {
+		return catalog.Ref{Source: catalog.SourceHikarinagi, Entity: catalog.EntityGame, ExternalID: id}
+	}
+	if want := []catalog.Ref{game("2"), game("7"), game("1")}; !slices.Equal(refs, want) {
+		t.Fatalf("unscreened %v, want %v", refs, want)
+	}
+	if refs, err := store.Unscreened(ctx, catalog.SourceHikarinagi, 1); err != nil || len(refs) != 1 {
+		t.Fatalf("limit %v %v", refs, err)
+	}
+}
+
 func TestApplyGameAdoptsExistingRows(t *testing.T) {
 	ctx := context.Background()
 

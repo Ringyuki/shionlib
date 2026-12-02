@@ -28,6 +28,9 @@ type Store interface {
 	ExcludedEntries(ctx context.Context, offset, limit int) ([]ExcludedEntry, int, error)
 	RecordFailure(ctx context.Context, ref Ref, reason string, at time.Time) error
 	Stale(ctx context.Context, source string, before time.Time, limit int) ([]Ref, error)
+	Unscreened(ctx context.Context, source string, limit int) ([]Ref, error)
+	GameScreening(ctx context.Context, ref Ref, gameID int) (Screening, error)
+	ScreenGame(ctx context.Context, ref Ref, gameID int, hide bool, at time.Time) error
 	LocalID(ctx context.Context, ref Ref) (int, bool, error)
 	Links(ctx context.Context, source string, entity Entity, externalIDs []string) (map[string]SourceLink, error)
 	Cursor(ctx context.Context, source string) (string, error)

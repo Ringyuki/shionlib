@@ -41,6 +41,8 @@ type CatalogSourceLink struct {
 	Failures int `json:"failures,omitempty"`
 	// LastError holds the value of the "last_error" field.
 	LastError *string `json:"last_error,omitempty"`
+	// ScreenedAt holds the value of the "screened_at" field.
+	ScreenedAt *time.Time `json:"screened_at,omitempty"`
 	// Created holds the value of the "created" field.
 	Created time.Time `json:"created,omitempty"`
 	// Updated holds the value of the "updated" field.
@@ -57,7 +59,7 @@ func (*CatalogSourceLink) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case catalogsourcelink.FieldSource, catalogsourcelink.FieldEntity, catalogsourcelink.FieldExternalID, catalogsourcelink.FieldRevision, catalogsourcelink.FieldTitle, catalogsourcelink.FieldLastError:
 			values[i] = new(sql.NullString)
-		case catalogsourcelink.FieldSyncedAt, catalogsourcelink.FieldMissingAt, catalogsourcelink.FieldExcludedAt, catalogsourcelink.FieldCreated, catalogsourcelink.FieldUpdated:
+		case catalogsourcelink.FieldSyncedAt, catalogsourcelink.FieldMissingAt, catalogsourcelink.FieldExcludedAt, catalogsourcelink.FieldScreenedAt, catalogsourcelink.FieldCreated, catalogsourcelink.FieldUpdated:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -159,6 +161,13 @@ func (_m *CatalogSourceLink) assignValues(columns []string, values []any) error 
 				_m.LastError = new(string)
 				*_m.LastError = value.String
 			}
+		case catalogsourcelink.FieldScreenedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field screened_at", values[i])
+			} else if value.Valid {
+				_m.ScreenedAt = new(time.Time)
+				*_m.ScreenedAt = value.Time
+			}
 		case catalogsourcelink.FieldCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created", values[i])
@@ -255,6 +264,11 @@ func (_m *CatalogSourceLink) String() string {
 	if v := _m.LastError; v != nil {
 		builder.WriteString("last_error=")
 		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.ScreenedAt; v != nil {
+		builder.WriteString("screened_at=")
+		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
 	builder.WriteString("created=")

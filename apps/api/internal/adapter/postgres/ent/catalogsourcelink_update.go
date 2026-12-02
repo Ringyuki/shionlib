@@ -260,6 +260,26 @@ func (_u *CatalogSourceLinkUpdate) ClearLastError() *CatalogSourceLinkUpdate {
 	return _u
 }
 
+// SetScreenedAt sets the "screened_at" field.
+func (_u *CatalogSourceLinkUpdate) SetScreenedAt(v time.Time) *CatalogSourceLinkUpdate {
+	_u.mutation.SetScreenedAt(v)
+	return _u
+}
+
+// SetNillableScreenedAt sets the "screened_at" field if the given value is not nil.
+func (_u *CatalogSourceLinkUpdate) SetNillableScreenedAt(v *time.Time) *CatalogSourceLinkUpdate {
+	if v != nil {
+		_u.SetScreenedAt(*v)
+	}
+	return _u
+}
+
+// ClearScreenedAt clears the value of the "screened_at" field.
+func (_u *CatalogSourceLinkUpdate) ClearScreenedAt() *CatalogSourceLinkUpdate {
+	_u.mutation.ClearScreenedAt()
+	return _u
+}
+
 // SetUpdated sets the "updated" field.
 func (_u *CatalogSourceLinkUpdate) SetUpdated(v time.Time) *CatalogSourceLinkUpdate {
 	_u.mutation.SetUpdated(v)
@@ -425,6 +445,12 @@ func (_u *CatalogSourceLinkUpdate) sqlSave(ctx context.Context) (_node int, err 
 	}
 	if _u.mutation.LastErrorCleared() {
 		_spec.ClearField(catalogsourcelink.FieldLastError, field.TypeString)
+	}
+	if value, ok := _u.mutation.ScreenedAt(); ok {
+		_spec.SetField(catalogsourcelink.FieldScreenedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ScreenedAtCleared() {
+		_spec.ClearField(catalogsourcelink.FieldScreenedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Updated(); ok {
 		_spec.SetField(catalogsourcelink.FieldUpdated, field.TypeTime, value)
@@ -682,6 +708,26 @@ func (_u *CatalogSourceLinkUpdateOne) ClearLastError() *CatalogSourceLinkUpdateO
 	return _u
 }
 
+// SetScreenedAt sets the "screened_at" field.
+func (_u *CatalogSourceLinkUpdateOne) SetScreenedAt(v time.Time) *CatalogSourceLinkUpdateOne {
+	_u.mutation.SetScreenedAt(v)
+	return _u
+}
+
+// SetNillableScreenedAt sets the "screened_at" field if the given value is not nil.
+func (_u *CatalogSourceLinkUpdateOne) SetNillableScreenedAt(v *time.Time) *CatalogSourceLinkUpdateOne {
+	if v != nil {
+		_u.SetScreenedAt(*v)
+	}
+	return _u
+}
+
+// ClearScreenedAt clears the value of the "screened_at" field.
+func (_u *CatalogSourceLinkUpdateOne) ClearScreenedAt() *CatalogSourceLinkUpdateOne {
+	_u.mutation.ClearScreenedAt()
+	return _u
+}
+
 // SetUpdated sets the "updated" field.
 func (_u *CatalogSourceLinkUpdateOne) SetUpdated(v time.Time) *CatalogSourceLinkUpdateOne {
 	_u.mutation.SetUpdated(v)
@@ -877,6 +923,12 @@ func (_u *CatalogSourceLinkUpdateOne) sqlSave(ctx context.Context) (_node *Catal
 	}
 	if _u.mutation.LastErrorCleared() {
 		_spec.ClearField(catalogsourcelink.FieldLastError, field.TypeString)
+	}
+	if value, ok := _u.mutation.ScreenedAt(); ok {
+		_spec.SetField(catalogsourcelink.FieldScreenedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ScreenedAtCleared() {
+		_spec.ClearField(catalogsourcelink.FieldScreenedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Updated(); ok {
 		_spec.SetField(catalogsourcelink.FieldUpdated, field.TypeTime, value)

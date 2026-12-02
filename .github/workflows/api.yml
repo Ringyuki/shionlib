@@ -2,14 +2,14 @@ name: api
 
 on:
   pull_request:
-    branches: ['main', 'major/shionlib-next']
+    branches: ['main', 'dev']
     paths:
       - 'apps/api/**'
       - 'infra/**'
       - '.claude/skills/go-backend/**'
       - '.github/workflows/api.yml'
   push:
-    branches: ['main', 'major/shionlib-next']
+    branches: ['main', 'dev']
     paths:
       - 'apps/api/**'
       - 'infra/**'

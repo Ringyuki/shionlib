@@ -22,15 +22,17 @@ type fixture struct {
 	queue     *catalogtest.Queue
 	followers *catalogtest.Followers
 	tx        *txtest.Immediate
+	settings  settingtest.Source
 	service   *catalog.Service
 }
 
 func setup() fixture {
 	f := fixture{
-		source: catalogtest.NewSource(catalog.SourceHikarinagi),
-		store:  catalogtest.NewStore(),
-		queue:  &catalogtest.Queue{},
-		tx:     &txtest.Immediate{},
+		source:   catalogtest.NewSource(catalog.SourceHikarinagi),
+		store:    catalogtest.NewStore(),
+		queue:    &catalogtest.Queue{},
+		tx:       &txtest.Immediate{},
+		settings: catalogSettings(),
 	}
 	f.followers = &catalogtest.Followers{}
 	f.service = catalog.NewService(catalog.Deps{
@@ -40,7 +42,7 @@ func setup() fixture {
 		Queue:     f.queue,
 		Followers: f.followers,
 		Now:       func() time.Time { return now },
-		Settings:  catalogSettings(),
+		Settings:  f.settings,
 		Options:   catalog.Options{CreatorID: 1},
 	})
 	return f
@@ -132,6 +134,64 @@ func TestImportOfAnEntryGoneAtTheSourceHidesTheGame(t *testing.T) {
 	}
 }
 
+func TestTheFirstSyncHidesGamesOfAnOriginNotShown(t *testing.T) {
+	f := setup()
+	settingtest.Set(f.settings, catalog.ShownLanguages, "ja\nzh-Hans")
+	origins := map[string]string{"1": "ja", "2": "", "3": "zh-Hans", "4": "zh-Hant", "5": "en"}
+	hidden := map[string]bool{}
+	for externalID, lang := range origins {
+		snapshot := gameSnapshot(externalID)
+		snapshot.Title.OriginLang = lang
+		f.source.Games[externalID] = snapshot
+		id, err := f.service.Import(context.Background(), ref(catalog.EntityGame, externalID))
+		if err != nil {
+			t.Fatal(err)
+		}
+		hidden[externalID] = f.store.Hidden[id]
+		if link, _ := f.store.Link(ref(catalog.EntityGame, externalID)); link.ScreenedAt == nil || !link.ScreenedAt.Equal(now) {
+			t.Fatalf("game %s must be marked screened: %+v", externalID, link)
+		}
+	}
+	want := map[string]bool{"1": false, "2": false, "3": false, "4": true, "5": true}
+	if !maps.Equal(hidden, want) {
+		t.Fatalf("hidden %v, want %v", hidden, want)
+	}
+}
+
+func TestGamesAlreadyHereAreScreenedOnceOnTheirNextSync(t *testing.T) {
+	f := setup()
+	for _, externalID := range []string{"6", "7", "8"} {
+		snapshot := gameSnapshot(externalID)
+		snapshot.Title.OriginLang = "ko"
+		f.source.Games[externalID] = snapshot
+	}
+	unscreened := f.store.Seed(ref(catalog.EntityGame, "6"), &now)
+	withResources := f.store.Seed(ref(catalog.EntityGame, "7"), &now)
+	f.store.Resources[withResources] = true
+	screened := f.store.Seed(ref(catalog.EntityGame, "8"), &now)
+	f.store.Screen(ref(catalog.EntityGame, "8"), now.Add(-time.Hour))
+	for _, externalID := range []string{"6", "7", "8"} {
+		if _, err := f.service.Import(context.Background(), ref(catalog.EntityGame, externalID)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !f.store.Hidden[unscreened] {
+		t.Fatal("an unscreened game of another origin without resources is hidden")
+	}
+	if f.store.Hidden[withResources] {
+		t.Fatal("a game with resources stays shown")
+	}
+	if link, _ := f.store.Link(ref(catalog.EntityGame, "7")); link.ScreenedAt == nil {
+		t.Fatal("a game kept for its resources is still marked screened")
+	}
+	if f.store.Hidden[screened] {
+		t.Fatal("a screened game keeps the status an admin gave it")
+	}
+	if link, _ := f.store.Link(ref(catalog.EntityGame, "8")); !link.ScreenedAt.Equal(now.Add(-time.Hour)) {
+		t.Fatalf("a screened game is not screened again: %+v", link)
+	}
+}
+
 func TestImportFailuresAreRecordedExceptRateLimits(t *testing.T) {
 	f := setup()
 	f.store.Seed(ref(catalog.EntityGame, "77"), nil)
@@ -204,12 +264,39 @@ func TestRefreshStaleQueuesABatchOfOldLinks(t *testing.T) {
 	f.store.Seed(ref(catalog.EntityGame, "2"), &fresh)
 	f.store.Seed(ref(catalog.EntityDeveloper, "3"), nil)
 	f.store.Seed(ref(catalog.EntityCharacter, "4"), &old)
+	f.store.Screen(ref(catalog.EntityGame, "1"), old)
+	f.store.Screen(ref(catalog.EntityGame, "2"), fresh)
 	if err := f.service.RefreshStale(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	want := []catalog.Ref{ref(catalog.EntityDeveloper, "3"), ref(catalog.EntityGame, "1")}
 	if !slices.Equal(f.queue.Refs(), want) {
 		t.Fatalf("queued %v, want %v", f.queue.Refs(), want)
+	}
+}
+
+func TestRefreshStaleQueuesUnscreenedGamesFirst(t *testing.T) {
+	f := setup()
+	old := now.Add(-48 * time.Hour)
+	fresh := now.Add(-time.Hour)
+	f.store.Seed(ref(catalog.EntityCharacter, "1"), &old)
+	f.store.Seed(ref(catalog.EntityGame, "2"), &fresh)
+	f.store.Seed(ref(catalog.EntityDeveloper, "3"), nil)
+	f.store.Seed(ref(catalog.EntityGame, "4"), &old)
+	if err := f.service.RefreshStale(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	want := []catalog.Ref{ref(catalog.EntityGame, "2"), ref(catalog.EntityGame, "4")}
+	if !slices.Equal(f.queue.Refs(), want) {
+		t.Fatalf("unscreened games take the batch first: %v, want %v", f.queue.Refs(), want)
+	}
+	f.store.Screen(ref(catalog.EntityGame, "2"), fresh)
+	if err := f.service.RefreshStale(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	want = append(want, ref(catalog.EntityGame, "4"), ref(catalog.EntityDeveloper, "3"))
+	if !slices.Equal(f.queue.Refs(), want) {
+		t.Fatalf("stale links fill what is left without repeating a game: %v, want %v", f.queue.Refs(), want)
 	}
 }
 

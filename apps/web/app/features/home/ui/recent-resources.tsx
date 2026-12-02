@@ -1,7 +1,7 @@
 import { DataList, Empty, Stack } from '@hina-ui/react'
 import { Link } from 'react-router'
 import { useLocale, useTranslations } from 'use-intl'
-import { GameCard, sortedGamesPath, type GameSummary } from '~/features/game'
+import { GameCard, gameCardMin, sortedGamesPath, type GameSummary } from '~/features/game'
 import { sitePaths } from '~/features/shell'
 import { Button } from '~/shared/ui/button'
 import type { Block } from '../home'
@@ -22,7 +22,7 @@ export function RecentResources({ block }: { block: Block<GameSummary[]> }) {
           items={block.data}
           itemKey="id"
           layout="grid"
-          gridMin="22rem"
+          gridMin={gameCardMin}
           gridGap="md"
           renderEmpty={() => (
             <Empty
