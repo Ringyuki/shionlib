@@ -12,7 +12,9 @@ import (
 	"github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent"
 	"github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/catalogsourcelink"
 	"github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/catalogsynccursor"
+	"github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/composition"
 	entgame "github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/game"
+	"github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/gamedownloadresource"
 	entuser "github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/user"
 	"github.com/Ringyuki/shionlib/apps/api/internal/catalog"
 )
@@ -73,9 +75,10 @@ func setOrClear[T any, B any](value *T, set func(T) B, clear func() B) {
 }
 
 const (
-	gameStatusHidden = 2
-	maxErrorLength   = 500
-	maxTitleLength   = 255
+	gameStatusVisible = 1
+	gameStatusHidden  = 2
+	maxErrorLength    = 500
+	maxTitleLength    = 255
 )
 
 type Store struct {
@@ -353,6 +356,70 @@ func (s *Store) Stale(ctx context.Context, source string, before time.Time, limi
 		refs[i] = catalog.Ref{Source: row.Source, Entity: catalog.Entity(row.Entity), ExternalID: row.ExternalID}
 	}
 	return refs, nil
+}
+
+func (s *Store) Unscreened(ctx context.Context, source string, limit int) ([]catalog.Ref, error) {
+	rows, err := s.db(ctx).CatalogSourceLink.Query().
+		Where(
+			catalogsourcelink.Source(source),
+			catalogsourcelink.Entity(string(catalog.EntityGame)),
+			catalogsourcelink.ScreenedAtIsNil(),
+			catalogsourcelink.MissingAtIsNil(),
+			catalogsourcelink.ExcludedAtIsNil(),
+		).
+		Order(ent.Asc(catalogsourcelink.FieldFailures), ent.Asc(catalogsourcelink.FieldID)).
+		Limit(limit).
+		All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list unscreened source links: %w", err)
+	}
+	refs := make([]catalog.Ref, len(rows))
+	for i, row := range rows {
+		refs[i] = catalog.Ref{Source: row.Source, Entity: catalog.Entity(row.Entity), ExternalID: row.ExternalID}
+	}
+	return refs, nil
+}
+
+func (s *Store) GameScreening(ctx context.Context, ref catalog.Ref, gameID int) (catalog.Screening, error) {
+	row, err := s.link(ctx, ref)
+	if err != nil {
+		return catalog.Screening{}, err
+	}
+	if row != nil && row.ScreenedAt != nil {
+		return catalog.Screening{Screened: true}, nil
+	}
+	held, err := s.db(ctx).GameDownloadResource.Query().Where(gamedownloadresource.GameID(gameID)).Exist(ctx)
+	if err != nil {
+		return catalog.Screening{}, fmt.Errorf("check resources of game %d: %w", gameID, err)
+	}
+	if !held {
+		held, err = s.db(ctx).Composition.Query().Where(composition.GameID(gameID)).Exist(ctx)
+		if err != nil {
+			return catalog.Screening{}, fmt.Errorf("check compositions of game %d: %w", gameID, err)
+		}
+	}
+	return catalog.Screening{HasResources: held}, nil
+}
+
+func (s *Store) ScreenGame(ctx context.Context, ref catalog.Ref, gameID int, hide bool, at time.Time) error {
+	if hide {
+		err := s.db(ctx).Game.Update().Where(entgame.ID(gameID), entgame.Status(gameStatusVisible)).SetStatus(gameStatusHidden).Exec(ctx)
+		if err != nil {
+			return fmt.Errorf("hide game %d by origin: %w", gameID, err)
+		}
+	}
+	err := s.db(ctx).CatalogSourceLink.Update().
+		Where(
+			catalogsourcelink.Source(ref.Source),
+			catalogsourcelink.Entity(string(ref.Entity)),
+			catalogsourcelink.ExternalID(ref.ExternalID),
+		).
+		SetScreenedAt(at).
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("mark source link screened: %w", err)
+	}
+	return nil
 }
 
 func (s *Store) Cursor(ctx context.Context, source string) (string, error) {

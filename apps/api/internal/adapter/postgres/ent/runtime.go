@@ -535,11 +535,11 @@ func init() {
 	// catalogsourcelink.LastErrorValidator is a validator for the "last_error" field. It is called by the builders before save.
 	catalogsourcelink.LastErrorValidator = catalogsourcelinkDescLastError.Validators[0].(func(string) error)
 	// catalogsourcelinkDescCreated is the schema descriptor for created field.
-	catalogsourcelinkDescCreated := catalogsourcelinkFields[13].Descriptor()
+	catalogsourcelinkDescCreated := catalogsourcelinkFields[14].Descriptor()
 	// catalogsourcelink.DefaultCreated holds the default value on creation for the created field.
 	catalogsourcelink.DefaultCreated = catalogsourcelinkDescCreated.Default.(func() time.Time)
 	// catalogsourcelinkDescUpdated is the schema descriptor for updated field.
-	catalogsourcelinkDescUpdated := catalogsourcelinkFields[14].Descriptor()
+	catalogsourcelinkDescUpdated := catalogsourcelinkFields[15].Descriptor()
 	// catalogsourcelink.DefaultUpdated holds the default value on creation for the updated field.
 	catalogsourcelink.DefaultUpdated = catalogsourcelinkDescUpdated.Default.(func() time.Time)
 	// catalogsourcelink.UpdateDefaultUpdated holds the default value on update for the updated field.

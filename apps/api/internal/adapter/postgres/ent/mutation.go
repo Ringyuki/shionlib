@@ -17233,6 +17233,7 @@ type CatalogSourceLinkMutation struct {
 	failures       *int
 	addfailures    *int
 	last_error     *string
+	screened_at    *time.Time
 	created        *time.Time
 	updated        *time.Time
 	clearedFields  map[string]struct{}
@@ -17929,6 +17930,55 @@ func (m *CatalogSourceLinkMutation) ResetLastError() {
 	delete(m.clearedFields, catalogsourcelink.FieldLastError)
 }
 
+// SetScreenedAt sets the "screened_at" field.
+func (m *CatalogSourceLinkMutation) SetScreenedAt(t time.Time) {
+	m.screened_at = &t
+}
+
+// ScreenedAt returns the value of the "screened_at" field in the mutation.
+func (m *CatalogSourceLinkMutation) ScreenedAt() (r time.Time, exists bool) {
+	v := m.screened_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldScreenedAt returns the old "screened_at" field's value of the CatalogSourceLink entity.
+// If the CatalogSourceLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogSourceLinkMutation) OldScreenedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldScreenedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldScreenedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldScreenedAt: %w", err)
+	}
+	return oldValue.ScreenedAt, nil
+}
+
+// ClearScreenedAt clears the value of the "screened_at" field.
+func (m *CatalogSourceLinkMutation) ClearScreenedAt() {
+	m.screened_at = nil
+	m.clearedFields[catalogsourcelink.FieldScreenedAt] = struct{}{}
+}
+
+// ScreenedAtCleared returns if the "screened_at" field was cleared in this mutation.
+func (m *CatalogSourceLinkMutation) ScreenedAtCleared() bool {
+	_, ok := m.clearedFields[catalogsourcelink.FieldScreenedAt]
+	return ok
+}
+
+// ResetScreenedAt resets all changes to the "screened_at" field.
+func (m *CatalogSourceLinkMutation) ResetScreenedAt() {
+	m.screened_at = nil
+	delete(m.clearedFields, catalogsourcelink.FieldScreenedAt)
+}
+
 // SetCreated sets the "created" field.
 func (m *CatalogSourceLinkMutation) SetCreated(t time.Time) {
 	m.created = &t
@@ -18035,7 +18085,7 @@ func (m *CatalogSourceLinkMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CatalogSourceLinkMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 15)
 	if m.source != nil {
 		fields = append(fields, catalogsourcelink.FieldSource)
 	}
@@ -18071,6 +18121,9 @@ func (m *CatalogSourceLinkMutation) Fields() []string {
 	}
 	if m.last_error != nil {
 		fields = append(fields, catalogsourcelink.FieldLastError)
+	}
+	if m.screened_at != nil {
+		fields = append(fields, catalogsourcelink.FieldScreenedAt)
 	}
 	if m.created != nil {
 		fields = append(fields, catalogsourcelink.FieldCreated)
@@ -18110,6 +18163,8 @@ func (m *CatalogSourceLinkMutation) Field(name string) (ent.Value, bool) {
 		return m.Failures()
 	case catalogsourcelink.FieldLastError:
 		return m.LastError()
+	case catalogsourcelink.FieldScreenedAt:
+		return m.ScreenedAt()
 	case catalogsourcelink.FieldCreated:
 		return m.Created()
 	case catalogsourcelink.FieldUpdated:
@@ -18147,6 +18202,8 @@ func (m *CatalogSourceLinkMutation) OldField(ctx context.Context, name string) (
 		return m.OldFailures(ctx)
 	case catalogsourcelink.FieldLastError:
 		return m.OldLastError(ctx)
+	case catalogsourcelink.FieldScreenedAt:
+		return m.OldScreenedAt(ctx)
 	case catalogsourcelink.FieldCreated:
 		return m.OldCreated(ctx)
 	case catalogsourcelink.FieldUpdated:
@@ -18243,6 +18300,13 @@ func (m *CatalogSourceLinkMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetLastError(v)
+		return nil
+	case catalogsourcelink.FieldScreenedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetScreenedAt(v)
 		return nil
 	case catalogsourcelink.FieldCreated:
 		v, ok := value.(time.Time)
@@ -18348,6 +18412,9 @@ func (m *CatalogSourceLinkMutation) ClearedFields() []string {
 	if m.FieldCleared(catalogsourcelink.FieldLastError) {
 		fields = append(fields, catalogsourcelink.FieldLastError)
 	}
+	if m.FieldCleared(catalogsourcelink.FieldScreenedAt) {
+		fields = append(fields, catalogsourcelink.FieldScreenedAt)
+	}
 	return fields
 }
 
@@ -18382,6 +18449,9 @@ func (m *CatalogSourceLinkMutation) ClearField(name string) error {
 		return nil
 	case catalogsourcelink.FieldLastError:
 		m.ClearLastError()
+		return nil
+	case catalogsourcelink.FieldScreenedAt:
+		m.ClearScreenedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown CatalogSourceLink nullable field %s", name)
@@ -18426,6 +18496,9 @@ func (m *CatalogSourceLinkMutation) ResetField(name string) error {
 		return nil
 	case catalogsourcelink.FieldLastError:
 		m.ResetLastError()
+		return nil
+	case catalogsourcelink.FieldScreenedAt:
+		m.ResetScreenedAt()
 		return nil
 	case catalogsourcelink.FieldCreated:
 		m.ResetCreated()

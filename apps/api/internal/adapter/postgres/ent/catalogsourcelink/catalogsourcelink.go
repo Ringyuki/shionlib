@@ -37,6 +37,8 @@ const (
 	FieldFailures = "failures"
 	// FieldLastError holds the string denoting the last_error field in the database.
 	FieldLastError = "last_error"
+	// FieldScreenedAt holds the string denoting the screened_at field in the database.
+	FieldScreenedAt = "screened_at"
 	// FieldCreated holds the string denoting the created field in the database.
 	FieldCreated = "created"
 	// FieldUpdated holds the string denoting the updated field in the database.
@@ -60,6 +62,7 @@ var Columns = []string{
 	FieldTitle,
 	FieldFailures,
 	FieldLastError,
+	FieldScreenedAt,
 	FieldCreated,
 	FieldUpdated,
 }
@@ -163,6 +166,11 @@ func ByFailures(opts ...sql.OrderTermOption) OrderOption {
 // ByLastError orders the results by the last_error field.
 func ByLastError(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastError, opts...).ToFunc()
+}
+
+// ByScreenedAt orders the results by the screened_at field.
+func ByScreenedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldScreenedAt, opts...).ToFunc()
 }
 
 // ByCreated orders the results by the created field.

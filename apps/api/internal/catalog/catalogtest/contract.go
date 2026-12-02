@@ -157,6 +157,49 @@ func StoreContract(t *testing.T, newEnv func(t *testing.T) Env) {
 		}
 	})
 
+	t.Run("games are screened once and listed until they are", func(t *testing.T) {
+		env := newEnv(t)
+		creator := env.CreatorID(t)
+		first, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord("31", []string{"803"}, nil), creator, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord("32", nil, nil), creator, at); err != nil {
+			t.Fatal(err)
+		}
+		refs, err := env.Store.Unscreened(ctx, contractSource, 10)
+		if err != nil || !slices.Equal(refs, []catalog.Ref{ref(catalog.EntityGame, "31"), ref(catalog.EntityGame, "32")}) {
+			t.Fatalf("only unscreened games are listed: %v %v", refs, err)
+		}
+		if limited, err := env.Store.Unscreened(ctx, contractSource, 1); err != nil || len(limited) != 1 {
+			t.Fatalf("limit %v %v", limited, err)
+		}
+		if screening, err := env.Store.GameScreening(ctx, ref(catalog.EntityGame, "31"), first); err != nil || screening.Screened {
+			t.Fatalf("before screening %+v %v", screening, err)
+		}
+		if err := env.Store.ScreenGame(ctx, ref(catalog.EntityGame, "31"), first, false, at); err != nil {
+			t.Fatal(err)
+		}
+		if screening, err := env.Store.GameScreening(ctx, ref(catalog.EntityGame, "31"), first); err != nil || !screening.Screened {
+			t.Fatalf("after screening %+v %v", screening, err)
+		}
+		if _, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord("31", nil, nil), creator, at.Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		if screening, err := env.Store.GameScreening(ctx, ref(catalog.EntityGame, "31"), first); err != nil || !screening.Screened {
+			t.Fatalf("a resync keeps the screening %+v %v", screening, err)
+		}
+		if err := env.Store.MarkMissing(ctx, ref(catalog.EntityGame, "32"), false, at); err != nil {
+			t.Fatal(err)
+		}
+		if refs, err := env.Store.Unscreened(ctx, contractSource, 10); err != nil || len(refs) != 0 {
+			t.Fatalf("screened and missing games are not listed: %v %v", refs, err)
+		}
+		if other, err := env.Store.Unscreened(ctx, "elsewhere", 10); err != nil || len(other) != 0 {
+			t.Fatalf("other sources %v %v", other, err)
+		}
+	})
+
 	t.Run("excluded entries are skipped until included again", func(t *testing.T) {
 		env := newEnv(t)
 		creator := env.CreatorID(t)

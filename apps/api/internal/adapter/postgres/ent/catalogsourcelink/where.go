@@ -114,6 +114,11 @@ func LastError(v string) predicate.CatalogSourceLink {
 	return predicate.CatalogSourceLink(sql.FieldEQ(FieldLastError, v))
 }
 
+// ScreenedAt applies equality check predicate on the "screened_at" field. It's identical to ScreenedAtEQ.
+func ScreenedAt(v time.Time) predicate.CatalogSourceLink {
+	return predicate.CatalogSourceLink(sql.FieldEQ(FieldScreenedAt, v))
+}
+
 // Created applies equality check predicate on the "created" field. It's identical to CreatedEQ.
 func Created(v time.Time) predicate.CatalogSourceLink {
 	return predicate.CatalogSourceLink(sql.FieldEQ(FieldCreated, v))
@@ -822,6 +827,56 @@ func LastErrorEqualFold(v string) predicate.CatalogSourceLink {
 // LastErrorContainsFold applies the ContainsFold predicate on the "last_error" field.
 func LastErrorContainsFold(v string) predicate.CatalogSourceLink {
 	return predicate.CatalogSourceLink(sql.FieldContainsFold(FieldLastError, v))
+}
+
+// ScreenedAtEQ applies the EQ predicate on the "screened_at" field.
+func ScreenedAtEQ(v time.Time) predicate.CatalogSourceLink {
+	return predicate.CatalogSourceLink(sql.FieldEQ(FieldScreenedAt, v))
+}
+
+// ScreenedAtNEQ applies the NEQ predicate on the "screened_at" field.
+func ScreenedAtNEQ(v time.Time) predicate.CatalogSourceLink {
+	return predicate.CatalogSourceLink(sql.FieldNEQ(FieldScreenedAt, v))
+}
+
+// ScreenedAtIn applies the In predicate on the "screened_at" field.
+func ScreenedAtIn(vs ...time.Time) predicate.CatalogSourceLink {
+	return predicate.CatalogSourceLink(sql.FieldIn(FieldScreenedAt, vs...))
+}
+
+// ScreenedAtNotIn applies the NotIn predicate on the "screened_at" field.
+func ScreenedAtNotIn(vs ...time.Time) predicate.CatalogSourceLink {
+	return predicate.CatalogSourceLink(sql.FieldNotIn(FieldScreenedAt, vs...))
+}
+
+// ScreenedAtGT applies the GT predicate on the "screened_at" field.
+func ScreenedAtGT(v time.Time) predicate.CatalogSourceLink {
+	return predicate.CatalogSourceLink(sql.FieldGT(FieldScreenedAt, v))
+}
+
+// ScreenedAtGTE applies the GTE predicate on the "screened_at" field.
+func ScreenedAtGTE(v time.Time) predicate.CatalogSourceLink {
+	return predicate.CatalogSourceLink(sql.FieldGTE(FieldScreenedAt, v))
+}
+
+// ScreenedAtLT applies the LT predicate on the "screened_at" field.
+func ScreenedAtLT(v time.Time) predicate.CatalogSourceLink {
+	return predicate.CatalogSourceLink(sql.FieldLT(FieldScreenedAt, v))
+}
+
+// ScreenedAtLTE applies the LTE predicate on the "screened_at" field.
+func ScreenedAtLTE(v time.Time) predicate.CatalogSourceLink {
+	return predicate.CatalogSourceLink(sql.FieldLTE(FieldScreenedAt, v))
+}
+
+// ScreenedAtIsNil applies the IsNil predicate on the "screened_at" field.
+func ScreenedAtIsNil() predicate.CatalogSourceLink {
+	return predicate.CatalogSourceLink(sql.FieldIsNull(FieldScreenedAt))
+}
+
+// ScreenedAtNotNil applies the NotNil predicate on the "screened_at" field.
+func ScreenedAtNotNil() predicate.CatalogSourceLink {
+	return predicate.CatalogSourceLink(sql.FieldNotNull(FieldScreenedAt))
 }
 
 // CreatedEQ applies the EQ predicate on the "created" field.

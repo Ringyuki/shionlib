@@ -31,6 +31,7 @@ func (CatalogSourceLink) Fields() []ent.Field {
 		field.String("title").MaxRuneLen(255).SchemaType(varchar(255)).Optional().Nillable(),
 		field.Int("failures").SchemaType(pg("integer")).Default(0),
 		field.String("last_error").MaxRuneLen(500).SchemaType(varchar(500)).Optional().Nillable(),
+		field.Time("screened_at").SchemaType(timestamp3).Optional().Nillable(),
 		created(),
 		updated(),
 	}

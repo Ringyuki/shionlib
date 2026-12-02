@@ -132,7 +132,11 @@ func (s *Service) fetch(ctx context.Context, source Source, ref Ref) (writeFunc,
 		}
 		record := ToGameRecord(name, snapshot)
 		return func(ctx context.Context) (int, []Ref, error) {
-			return s.store.ApplyGame(ctx, name, record, s.opts.CreatorID, s.now())
+			id, related, err := s.store.ApplyGame(ctx, name, record, s.opts.CreatorID, s.now())
+			if err != nil {
+				return 0, nil, err
+			}
+			return id, related, s.screen(ctx, Ref{Source: name, Entity: EntityGame, ExternalID: record.ExternalID}, id, snapshot.Title.OriginLang)
 		}, nil
 	case EntityDeveloper:
 		snapshot, err := source.Developer(ctx, ref.ExternalID)
@@ -159,6 +163,14 @@ func (s *Service) fetch(ctx context.Context, source Source, ref Ref) (writeFunc,
 	}
 }
 
+func (s *Service) screen(ctx context.Context, ref Ref, gameID int, originLang string) error {
+	screening, err := s.store.GameScreening(ctx, ref, gameID)
+	if err != nil || screening.Screened {
+		return err
+	}
+	return s.store.ScreenGame(ctx, ref, gameID, screening.Hides(originLang, ShownLanguages.Read(s.settings)), s.now())
+}
+
 func (s *Service) Request(ctx context.Context, ref Ref) error {
 	if _, err := s.source(ref.Source); err != nil {
 		return err
@@ -182,10 +194,22 @@ func (s *Service) ExcludedEntries(ctx context.Context, page, size int) ([]Exclud
 
 func (s *Service) RefreshStale(ctx context.Context) error {
 	before := s.now().Add(-RefreshInterval.Read(s.settings))
+	batch := RefreshBatch.Read(s.settings)
 	for name := range s.sources {
-		refs, err := s.store.Stale(ctx, name, before, RefreshBatch.Read(s.settings))
+		refs, err := s.store.Unscreened(ctx, name, batch)
 		if err != nil {
 			return err
+		}
+		if len(refs) < batch {
+			stale, err := s.store.Stale(ctx, name, before, batch)
+			if err != nil {
+				return err
+			}
+			for _, ref := range stale {
+				if len(refs) < batch && !slices.Contains(refs, ref) {
+					refs = append(refs, ref)
+				}
+			}
 		}
 		for _, ref := range refs {
 			if err := s.queue.Enqueue(ctx, ImportJob(ref)); err != nil {

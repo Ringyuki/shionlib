@@ -11,14 +11,15 @@ import (
 )
 
 type LinkState struct {
-	LocalID   int
-	SyncedAt  *time.Time
-	MissingAt *time.Time
-	Excluded  *time.Time
-	Exclusion catalog.Exclusion
-	Failures  int
-	LastError string
-	order     int
+	LocalID    int
+	SyncedAt   *time.Time
+	MissingAt  *time.Time
+	Excluded   *time.Time
+	Exclusion  catalog.Exclusion
+	Failures   int
+	LastError  string
+	ScreenedAt *time.Time
+	order      int
 }
 
 type Store struct {
@@ -31,6 +32,7 @@ type Store struct {
 	Developers map[int]catalog.DeveloperRecord
 	Characters map[int]catalog.CharacterRecord
 	Hidden     map[int]bool
+	Resources  map[int]bool
 	ApplyErr   error
 }
 
@@ -43,6 +45,7 @@ func NewStore() *Store {
 		Developers: map[int]catalog.DeveloperRecord{},
 		Characters: map[int]catalog.CharacterRecord{},
 		Hidden:     map[int]bool{},
+		Resources:  map[int]bool{},
 	}
 }
 
@@ -62,6 +65,12 @@ func (s *Store) Seed(ref catalog.Ref, syncedAt *time.Time) int {
 	state := s.claim(ref)
 	state.SyncedAt = syncedAt
 	return state.LocalID
+}
+
+func (s *Store) Screen(ref catalog.Ref, at time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.claim(ref).ScreenedAt = &at
 }
 
 func (s *Store) claim(ref catalog.Ref) *LinkState {
@@ -255,6 +264,51 @@ func (s *Store) RecordFailure(_ context.Context, ref catalog.Ref, reason string,
 		state.Failures++
 		state.LastError = reason
 	}
+	return nil
+}
+
+func (s *Store) Unscreened(_ context.Context, source string, limit int) ([]catalog.Ref, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	type candidate struct {
+		ref   catalog.Ref
+		state *LinkState
+	}
+	var candidates []candidate
+	for ref, state := range s.links {
+		if ref.Source == source && ref.Entity == catalog.EntityGame && state.ScreenedAt == nil && state.MissingAt == nil && state.Excluded == nil {
+			candidates = append(candidates, candidate{ref: ref, state: state})
+		}
+	}
+	slices.SortFunc(candidates, func(a, b candidate) int {
+		if a.state.Failures != b.state.Failures {
+			return cmp.Compare(a.state.Failures, b.state.Failures)
+		}
+		return cmp.Compare(a.state.order, b.state.order)
+	})
+	refs := make([]catalog.Ref, 0, min(limit, len(candidates)))
+	for _, c := range candidates[:min(limit, len(candidates))] {
+		refs = append(refs, c.ref)
+	}
+	return refs, nil
+}
+
+func (s *Store) GameScreening(_ context.Context, ref catalog.Ref, gameID int) (catalog.Screening, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if state, ok := s.links[ref]; ok && state.ScreenedAt != nil {
+		return catalog.Screening{Screened: true}, nil
+	}
+	return catalog.Screening{HasResources: s.Resources[gameID]}, nil
+}
+
+func (s *Store) ScreenGame(_ context.Context, ref catalog.Ref, gameID int, hide bool, at time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if hide {
+		s.Hidden[gameID] = true
+	}
+	s.claim(ref).ScreenedAt = &at
 	return nil
 }
 
