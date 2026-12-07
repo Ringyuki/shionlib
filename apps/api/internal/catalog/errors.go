@@ -18,4 +18,6 @@ var ErrNotFound = errors.New("catalog entry not found at source")
 
 var ErrRateLimited = errors.New("catalog source rate limited")
 
+var ErrCursorExpired = errors.New("catalog change cursor expired at source")
+
 var ErrExcluded = errors.New("catalog entry excluded locally")

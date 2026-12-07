@@ -22,8 +22,8 @@ var (
 	ChangesBatch = setting.Int(setting.Spec[int]{
 		Name:        "catalog.changes_batch",
 		Label:       "每次获取的变更条数",
-		Description: "从数据源增量获取变更时，每页的条目数量。",
-		Default:     200, Min: 1, Max: 1000,
+		Description: "从数据源增量获取变更时，每页的条目数量；从快照起步时，每批核对的条目数量也取此值。",
+		Default:     200, Min: 1, Max: 500,
 	})
 	ShownLanguages = setting.Text(setting.Spec[string]{
 		Name:        "catalog.shown_languages",

@@ -86,7 +86,7 @@ test.describe('as an administrator', () => {
       .getByRole('table', { name: '来源' })
       .getByRole('row', { name: /Hikarinagi/ })
     await expect(source).toContainText('8 个游戏')
-    await expect(source).toContainText('135875')
+    await expect(source).toContainText('734120-14026721')
     await expect(source).toContainText('更新了 14 个条目')
 
     const excluded = page.getByRole('table', { name: '不再收录的条目' })
