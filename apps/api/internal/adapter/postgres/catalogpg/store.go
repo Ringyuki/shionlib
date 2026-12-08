@@ -316,7 +316,7 @@ func (s *Store) Links(ctx context.Context, source string, entity catalog.Entity,
 		return nil, fmt.Errorf("load source links: %w", err)
 	}
 	for _, row := range rows {
-		links[row.ExternalID] = catalog.SourceLink{LocalID: row.LocalID, Excluded: row.ExcludedAt != nil}
+		links[row.ExternalID] = catalog.SourceLink{LocalID: row.LocalID, Excluded: row.ExcludedAt != nil, Missing: row.MissingAt != nil}
 	}
 	return links, nil
 }

@@ -1,6 +1,7 @@
 package hikarinagi
 
 import (
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
@@ -144,6 +145,8 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, out any
 		return catalog.ErrNotFound
 	case response.StatusCode == http.StatusTooManyRequests:
 		return catalog.ErrRateLimited
+	case response.StatusCode == http.StatusGone:
+		return catalog.ErrCursorExpired
 	case response.StatusCode < 200 || response.StatusCode >= 300:
 		body, _ := io.ReadAll(io.LimitReader(response.Body, maxErrorBody))
 		return fmt.Errorf("hikarinagi %s: status %d: %s", path, response.StatusCode, strings.TrimSpace(string(body)))
@@ -165,4 +168,32 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, out any
 		return fmt.Errorf("hikarinagi %s: decode data: %w", path, err)
 	}
 	return nil
+}
+
+func (c *Client) download(ctx context.Context, target string, read func(io.Reader) error) error {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	if err != nil {
+		return fmt.Errorf("hikarinagi snapshot file: %w", err)
+	}
+	response, err := c.http.Do(request)
+	if err != nil {
+		var signed *url.Error
+		if errors.As(err, &signed) {
+			err = signed.Err
+		}
+		return fmt.Errorf("hikarinagi snapshot file: %w", err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		return fmt.Errorf("hikarinagi snapshot file: status %d", response.StatusCode)
+	}
+	if response.Uncompressed {
+		return read(response.Body)
+	}
+	unzipped, err := gzip.NewReader(response.Body)
+	if err != nil {
+		return fmt.Errorf("hikarinagi snapshot file: %w", err)
+	}
+	defer func() { _ = unzipped.Close() }()
+	return read(unzipped)
 }

@@ -18,6 +18,7 @@ type SearchResult struct {
 type SourceLink struct {
 	LocalID  int
 	Excluded bool
+	Missing  bool
 }
 
 type Entity string
@@ -172,6 +173,11 @@ type ChangeBatch struct {
 	Changes []Change
 	Cursor  string
 	HasMore bool
+}
+
+type Snapshot struct {
+	Cursor      string
+	ExternalIDs []string
 }
 
 type SearchHit struct {

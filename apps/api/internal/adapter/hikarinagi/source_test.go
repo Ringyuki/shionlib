@@ -1,6 +1,8 @@
 package hikarinagi_test
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,16 +21,23 @@ import (
 type fakeAPI struct {
 	t          *testing.T
 	mu         sync.Mutex
+	base       string
 	tokens     int
 	paths      []string
 	routes     map[string]string
 	statusCode map[string]int
+	files      map[string][]byte
+	encoded    bool
 	revoked    int
 }
 
 func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/oidc/token" {
 		f.token(w, r)
+		return
+	}
+	if file, ok := f.files[r.URL.Path]; ok {
+		f.file(w, r, file)
 		return
 	}
 	f.mu.Lock()
@@ -81,10 +90,43 @@ func (f *fakeAPI) token(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "machine-token", "token_type": "Bearer", "expires_in": 3600})
 }
 
+func (f *fakeAPI) file(w http.ResponseWriter, r *http.Request, file []byte) {
+	if r.Header.Get("Authorization") != "" {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`<Error><Code>InvalidArgument</Code><Message>Only one auth mechanism allowed</Message></Error>`))
+		return
+	}
+	if status, ok := f.statusCode[r.URL.Path]; ok {
+		w.WriteHeader(status)
+		return
+	}
+	if f.encoded {
+		w.Header().Set("Content-Encoding", "gzip")
+	}
+	w.Header().Set("Content-Type", "application/gzip")
+	_, _ = w.Write(file)
+}
+
+func gzipped(t *testing.T, lines ...string) []byte {
+	t.Helper()
+	var buffer bytes.Buffer
+	writer := gzip.NewWriter(&buffer)
+	for _, line := range lines {
+		if _, err := writer.Write([]byte(line + "\n")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buffer.Bytes()
+}
+
 func setup(t *testing.T, routes map[string]string) (*hikarinagi.Source, *fakeAPI) {
 	t.Helper()
-	api := &fakeAPI{t: t, routes: routes, statusCode: map[string]int{}}
+	api := &fakeAPI{t: t, routes: routes, statusCode: map[string]int{}, files: map[string][]byte{}}
 	server := httptest.NewServer(api)
+	api.base = server.URL
 	t.Cleanup(server.Close)
 	client := hikarinagi.NewClient(hikarinagi.Options{
 		BaseURL:      server.URL + "/api/v3/",
@@ -210,7 +252,7 @@ func TestErrorsMapToCatalogSentinels(t *testing.T) {
 func TestSearchAndChanges(t *testing.T) {
 	source, api := setup(t, map[string]string{
 		"/open/search":          `{"items": [{"id": 77, "type": "galgame", "title": "サクラノ詩", "subtitle": "樱之诗", "developer": "枕", "cover": {"url": "https://cdn.test/c.webp", "width": 1, "height": 1, "sexual": 0, "violence": 0, "votes": 0}}, {"id": 3, "type": "character", "title": "x", "subtitle": null, "developer": null, "cover": null}], "meta": {"page": 2, "page_size": 5, "total_items": 6, "item_count": 2, "total_pages": 2}}`,
-		"/open/catalog/changes": `{"items": [{"id": 11, "resource_type": "GALGAME", "resource_id": 77, "kind": "UPSERT", "merged_to_id": null, "created_at": "t"}, {"id": 12, "resource_type": "LIGHT_NOVEL", "resource_id": 1, "kind": "UPSERT", "merged_to_id": null, "created_at": "t"}, {"id": 13, "resource_type": "PRODUCER", "resource_id": 5, "kind": "MERGE", "merged_to_id": 6, "created_at": "t"}, {"id": 14, "resource_type": "CHARACTER", "resource_id": 9, "kind": "DELETE", "merged_to_id": null, "created_at": "t"}], "latest_id": 20, "has_more": true}`,
+		"/open/catalog/changes": `{"items": [{"id": 14, "resource_type": "GALGAME", "resource_id": 77, "kind": "UPSERT", "merged_to_id": null, "parent_id": null, "created_at": "t"}, {"id": 11, "resource_type": "LIGHT_NOVEL", "resource_id": 1, "kind": "UPSERT", "merged_to_id": null, "parent_id": null, "created_at": "t"}, {"id": 12, "resource_type": "LIGHT_NOVEL_VOLUME", "resource_id": 31, "kind": "UPSERT", "merged_to_id": null, "parent_id": 1, "created_at": "t"}, {"id": 16, "resource_type": "MANGA_VOLUME", "resource_id": 32, "kind": "DELETE", "merged_to_id": null, "parent_id": 2, "created_at": "t"}, {"id": 13, "resource_type": "PRODUCER", "resource_id": 5, "kind": "MERGE", "merged_to_id": 6, "parent_id": null, "created_at": "t"}, {"id": 17, "resource_type": "TAG", "resource_id": 8, "kind": "UPSERT", "merged_to_id": null, "parent_id": null, "created_at": "t"}, {"id": 15, "resource_type": "CHARACTER", "resource_id": 9, "kind": "delete", "merged_to_id": null, "parent_id": null, "created_at": "t"}], "cursor": "734120-14026721", "has_more": true}`,
 	})
 	hits, total, err := source.Search(context.Background(), catalog.EntityGame, "サクラ", 2, 5)
 	if err != nil {
@@ -235,20 +277,99 @@ func TestSearchAndChanges(t *testing.T) {
 		{Entity: catalog.EntityDeveloper, ExternalID: "5", Kind: catalog.ChangeMerge, MergedInto: "6"},
 		{Entity: catalog.EntityCharacter, ExternalID: "9", Kind: catalog.ChangeDelete},
 	}
-	if !slices.Equal(batch.Changes, want) || batch.Cursor != "14" || !batch.HasMore {
-		t.Fatalf("batch %+v", batch)
+	if !slices.Equal(batch.Changes, want) || batch.Cursor != "734120-14026721" || !batch.HasMore {
+		t.Fatalf("volumes, tags and other works are skipped, the cursor is the page's own: %+v", batch)
 	}
-	if _, err := source.Changes(context.Background(), "14", 50); err != nil {
+	if _, err := source.Changes(context.Background(), "734120-14026721", 50); err != nil {
 		t.Fatal(err)
 	}
 	wantPaths := []string{
 		"/api/v3/open/search?page=2&page_size=5&q=%E3%82%B5%E3%82%AF%E3%83%A9&types=galgame",
 		"/api/v3/open/search?page=2&page_size=5&q=%E3%82%B5%E3%82%AF%E3%83%A9&types=character",
-		"/api/v3/open/catalog/changes?limit=50&since=0",
-		"/api/v3/open/catalog/changes?limit=50&since=14",
+		"/api/v3/open/catalog/changes?limit=50",
+		"/api/v3/open/catalog/changes?cursor=734120-14026721&limit=50",
 	}
 	if !slices.Equal(api.paths, wantPaths) {
 		t.Fatalf("paths %v", api.paths)
+	}
+}
+
+func TestAnEmptyPageHandsBackTheSameCursor(t *testing.T) {
+	source, _ := setup(t, map[string]string{
+		"/open/catalog/changes": `{"items": [], "cursor": "734120-14026721", "has_more": false}`,
+	})
+	batch, err := source.Changes(context.Background(), "734120-14026721", 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(batch.Changes) != 0 || batch.Cursor != "734120-14026721" || batch.HasMore {
+		t.Fatalf("batch %+v", batch)
+	}
+}
+
+func TestAnExpiredCursorIsReported(t *testing.T) {
+	source, api := setup(t, map[string]string{})
+	api.statusCode["/open/catalog/changes"] = http.StatusGone
+	if _, err := source.Changes(context.Background(), "1-1", 100); !errors.Is(err, catalog.ErrCursorExpired) {
+		t.Fatalf("410: %v", err)
+	}
+}
+
+func TestSnapshotListsTheEntriesOfOneTypeAndTheCursorToReadOnFrom(t *testing.T) {
+	source, api := setup(t, map[string]string{})
+	api.files["/files/galgame.ndjson.gz"] = gzipped(t,
+		`{"id": 77, "title": "サクラノ詩", "trans_title": "樱之诗", "aliases": ["sakuuta"]}`,
+		`{"id": 78, "title": "続", "trans_title": null, "aliases": []}`,
+	)
+	api.files["/files/character.ndjson.gz"] = gzipped(t, `{"id": 9, "title": "御桜稟", "trans_title": null, "aliases": []}`)
+	api.routes["/open/catalog/snapshot"] = `{"cursor": "734120-14026721", "created_at": "2026-12-08T03:10:00.000Z", "files": [` +
+		`{"type": "character", "url": "` + api.base + `/files/character.ndjson.gz?X-Amz-Signature=s", "count": 1, "bytes": 60}, ` +
+		`{"type": "galgame", "url": "` + api.base + `/files/galgame.ndjson.gz?X-Amz-Signature=s", "count": 2, "bytes": 120}]}`
+	want := catalog.Snapshot{Cursor: "734120-14026721", ExternalIDs: []string{"77", "78"}}
+	for _, encoded := range []bool{false, true} {
+		api.encoded = encoded
+		snapshot, err := source.Snapshot(context.Background(), catalog.EntityGame)
+		if err != nil {
+			t.Fatalf("encoded %v: %v", encoded, err)
+		}
+		if snapshot.Cursor != want.Cursor || !slices.Equal(snapshot.ExternalIDs, want.ExternalIDs) {
+			t.Fatalf("encoded %v: snapshot %+v", encoded, snapshot)
+		}
+	}
+	if _, err := source.Snapshot(context.Background(), catalog.EntityDeveloper); err == nil || !strings.Contains(err.Error(), "no producer file") {
+		t.Fatalf("a type the manifest lacks: %v", err)
+	}
+	if _, err := source.Snapshot(context.Background(), "tag"); err == nil {
+		t.Fatal("unsupported entities must be rejected")
+	}
+	api.statusCode["/files/galgame.ndjson.gz"] = http.StatusForbidden
+	_, err := source.Snapshot(context.Background(), catalog.EntityGame)
+	if err == nil || !strings.Contains(err.Error(), "status 403") || strings.Contains(err.Error(), "X-Amz-Signature") {
+		t.Fatalf("an expired file address is reported without its signature: %v", err)
+	}
+}
+
+func TestSnapshotFailures(t *testing.T) {
+	source, api := setup(t, map[string]string{})
+	if _, err := source.Snapshot(context.Background(), catalog.EntityGame); !errors.Is(err, catalog.ErrNotFound) {
+		t.Fatalf("no snapshot taken yet: %v", err)
+	}
+	api.files["/files/galgame.ndjson.gz"] = []byte("not gzip")
+	api.routes["/open/catalog/snapshot"] = `{"cursor": "1-1", "created_at": "t", "files": [{"type": "galgame", "url": "` + api.base + `/files/galgame.ndjson.gz", "count": 1, "bytes": 8}]}`
+	if _, err := source.Snapshot(context.Background(), catalog.EntityGame); err == nil {
+		t.Fatal("a file that is not gzip must fail")
+	}
+	api.files["/files/galgame.ndjson.gz"] = gzipped(t, `{"id": 1}`, `{"id": `)
+	if _, err := source.Snapshot(context.Background(), catalog.EntityGame); err == nil || !strings.Contains(err.Error(), "decode") {
+		t.Fatalf("a truncated line must fail: %v", err)
+	}
+	server := httptest.NewServer(http.NotFoundHandler())
+	closed := server.URL + "/files/galgame.ndjson.gz?X-Amz-Signature=s"
+	server.Close()
+	api.routes["/open/catalog/snapshot"] = `{"cursor": "1-1", "created_at": "t", "files": [{"type": "galgame", "url": "` + closed + `", "count": 1, "bytes": 8}]}`
+	_, err := source.Snapshot(context.Background(), catalog.EntityGame)
+	if err == nil || strings.Contains(err.Error(), "X-Amz-Signature") {
+		t.Fatalf("a failed download is reported without its signed address: %v", err)
 	}
 }
 

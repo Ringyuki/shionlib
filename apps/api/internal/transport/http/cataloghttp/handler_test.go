@@ -67,13 +67,14 @@ func TestCatalogRoutesRequireAdmins(t *testing.T) {
 func TestSyncPullsASourceAndReportsWhatItFound(t *testing.T) {
 	server, source, queue, store := setupWithStore(t)
 	store.Seed(catalog.Ref{Source: catalog.SourceHikarinagi, Entity: catalog.EntityGame, ExternalID: "10"}, nil)
-	source.Feed[""] = catalog.ChangeBatch{
-		Changes: []catalog.Change{{Entity: catalog.EntityGame, ExternalID: "10", Kind: catalog.ChangeUpsert}, {Entity: catalog.EntityGame, ExternalID: "11", Kind: catalog.ChangeUpsert}},
-		Cursor:  "135875",
+	source.Snapshots[catalog.EntityGame] = catalog.Snapshot{Cursor: "734120-14026720", ExternalIDs: []string{"10", "11"}}
+	source.Feed["734120-14026720"] = catalog.ChangeBatch{
+		Changes: []catalog.Change{{Entity: catalog.EntityGame, ExternalID: "10", Kind: catalog.ChangeUpsert}},
+		Cursor:  "734120-14026721",
 	}
 	resp := server.Do(apitest.Request{Method: http.MethodPost, Path: "/admin/catalog/sources/hikarinagi/sync", As: &admin})
 	server.Expect(resp, http.StatusCreated, 0)
-	want := `{"name":"hikarinagi","incremental":true,"games":1,"developers":0,"characters":0,"cursor":"135875","pulled_at":"2026-10-03T01:02:03.000Z","changes":2,"failed_at":null,"last_error":null,"refresh_seconds":604800}`
+	want := `{"name":"hikarinagi","incremental":true,"games":1,"developers":0,"characters":0,"cursor":"734120-14026721","pulled_at":"2026-10-03T01:02:03.000Z","changes":2,"failed_at":null,"last_error":null,"refresh_seconds":604800}`
 	if string(resp.Data) != want {
 		t.Fatalf("sync\n got %s\nwant %s", resp.Data, want)
 	}

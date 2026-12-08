@@ -15,6 +15,7 @@ type Source interface {
 
 type ChangeFeed interface {
 	Changes(ctx context.Context, cursor string, limit int) (ChangeBatch, error)
+	Snapshot(ctx context.Context, entity Entity) (Snapshot, error)
 }
 
 type Store interface {

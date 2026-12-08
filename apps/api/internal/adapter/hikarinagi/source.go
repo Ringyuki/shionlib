@@ -2,8 +2,12 @@ package hikarinagi
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -155,18 +159,16 @@ func (s *Source) Search(ctx context.Context, entity catalog.Entity, query string
 }
 
 func (s *Source) Changes(ctx context.Context, cursor string, limit int) (catalog.ChangeBatch, error) {
-	since := cursor
-	if since == "" {
-		since = "0"
+	params := url.Values{"limit": {strconv.Itoa(limit)}}
+	if cursor != "" {
+		params.Set("cursor", cursor)
 	}
-	params := url.Values{"since": {since}, "limit": {strconv.Itoa(limit)}}
 	var result changesDTO
 	if err := s.client.get(ctx, "/open/catalog/changes", params, &result); err != nil {
 		return catalog.ChangeBatch{}, err
 	}
-	batch := catalog.ChangeBatch{Cursor: cursor, HasMore: result.HasMore}
+	batch := catalog.ChangeBatch{Cursor: result.Cursor, HasMore: result.HasMore}
 	for _, item := range result.Items {
-		batch.Cursor = strconv.FormatInt(item.ID, 10)
 		entity, ok := changeEntities[item.ResourceType]
 		if !ok {
 			continue
@@ -178,6 +180,40 @@ func (s *Source) Changes(ctx context.Context, cursor string, limit int) (catalog
 		batch.Changes = append(batch.Changes, change)
 	}
 	return batch, nil
+}
+
+func (s *Source) Snapshot(ctx context.Context, entity catalog.Entity) (catalog.Snapshot, error) {
+	kind, ok := searchTypes[entity]
+	if !ok {
+		return catalog.Snapshot{}, fmt.Errorf("hikarinagi snapshot: unsupported entity %q", entity)
+	}
+	var manifest snapshotDTO
+	if err := s.client.get(ctx, "/open/catalog/snapshot", nil, &manifest); err != nil {
+		return catalog.Snapshot{}, fmt.Errorf("hikarinagi snapshot: %w", err)
+	}
+	listed := slices.IndexFunc(manifest.Files, func(file snapshotFileDTO) bool { return file.Type == kind })
+	if listed < 0 {
+		return catalog.Snapshot{}, fmt.Errorf("hikarinagi snapshot: no %s file", kind)
+	}
+	snapshot := catalog.Snapshot{Cursor: manifest.Cursor}
+	err := s.client.download(ctx, manifest.Files[listed].URL, func(file io.Reader) error {
+		lines := json.NewDecoder(file)
+		for {
+			var line snapshotLineDTO
+			err := lines.Decode(&line)
+			if errors.Is(err, io.EOF) {
+				return nil
+			}
+			if err != nil {
+				return fmt.Errorf("hikarinagi snapshot file: decode: %w", err)
+			}
+			snapshot.ExternalIDs = append(snapshot.ExternalIDs, itoa(line.ID))
+		}
+	})
+	if err != nil {
+		return catalog.Snapshot{}, err
+	}
+	return snapshot, nil
 }
 
 func toGameSnapshot(detail galgameDetailDTO, staff []galgameStaffDTO, characters []galgameCharacterDTO, producers []galgameProducerDTO, relations []galgameRelationDTO) catalog.GameSnapshot {

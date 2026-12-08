@@ -251,7 +251,7 @@ func (s *Store) Links(_ context.Context, source string, entity catalog.Entity, e
 	links := map[string]catalog.SourceLink{}
 	for _, externalID := range externalIDs {
 		if state, ok := s.links[catalog.Ref{Source: source, Entity: entity, ExternalID: externalID}]; ok {
-			links[externalID] = catalog.SourceLink{LocalID: state.LocalID, Excluded: state.Excluded != nil}
+			links[externalID] = catalog.SourceLink{LocalID: state.LocalID, Excluded: state.Excluded != nil, Missing: state.MissingAt != nil}
 		}
 	}
 	return links, nil
@@ -403,6 +403,8 @@ type Source struct {
 	Characters map[string]catalog.CharacterSnapshot
 	Hits       map[catalog.Entity][]catalog.SearchHit
 	Feed       map[string]catalog.ChangeBatch
+	Expired    map[string]bool
+	Snapshots  map[catalog.Entity]catalog.Snapshot
 	Err        error
 	mu         sync.Mutex
 	Requests   []string
@@ -416,6 +418,8 @@ func NewSource(name string) *Source {
 		Characters: map[string]catalog.CharacterSnapshot{},
 		Hits:       map[catalog.Entity][]catalog.SearchHit{},
 		Feed:       map[string]catalog.ChangeBatch{},
+		Expired:    map[string]bool{},
+		Snapshots:  map[catalog.Entity]catalog.Snapshot{},
 	}
 }
 
@@ -481,11 +485,26 @@ func (s *Source) Changes(_ context.Context, cursor string, _ int) (catalog.Chang
 	if s.Err != nil {
 		return catalog.ChangeBatch{}, s.Err
 	}
+	if s.Expired[cursor] {
+		return catalog.ChangeBatch{}, catalog.ErrCursorExpired
+	}
 	batch, ok := s.Feed[cursor]
 	if !ok {
 		return catalog.ChangeBatch{Cursor: cursor}, nil
 	}
 	return batch, nil
+}
+
+func (s *Source) Snapshot(_ context.Context, entity catalog.Entity) (catalog.Snapshot, error) {
+	s.record("snapshot:" + string(entity))
+	if s.Err != nil {
+		return catalog.Snapshot{}, s.Err
+	}
+	snapshot, ok := s.Snapshots[entity]
+	if !ok {
+		return catalog.Snapshot{}, catalog.ErrNotFound
+	}
+	return snapshot, nil
 }
 
 type Queue struct {
