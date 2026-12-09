@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	e2eCatalogCursor       = "135875"
+	e2eCatalogCursor       = "734120-14026721"
 	e2eCatalogChanges      = 14
 	e2eExcludedExternalID  = "21004"
 	e2eExcludedLocalID     = 21004

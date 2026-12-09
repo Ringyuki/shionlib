@@ -72,7 +72,7 @@ func StoreContract(t *testing.T, newEnv func(t *testing.T) Env) {
 		}
 	})
 
-	t.Run("links report local ids and exclusions of known external ids", func(t *testing.T) {
+	t.Run("links report local ids, exclusions and missing entries of known external ids", func(t *testing.T) {
 		env := newEnv(t)
 		creator := env.CreatorID(t)
 		first, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord("11", nil, nil), creator, at)
@@ -86,8 +86,15 @@ func StoreContract(t *testing.T, newEnv func(t *testing.T) Env) {
 		if err := env.Store.Exclude(ctx, catalog.EntityGame, second, catalog.Exclusion{}, at); err != nil {
 			t.Fatal(err)
 		}
-		links, err := env.Store.Links(ctx, contractSource, catalog.EntityGame, []string{"11", "12", "13"})
-		want := map[string]catalog.SourceLink{"11": {LocalID: first}, "12": {LocalID: second, Excluded: true}}
+		gone, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord("14", nil, nil), creator, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := env.Store.MarkMissing(ctx, ref(catalog.EntityGame, "14"), false, at); err != nil {
+			t.Fatal(err)
+		}
+		links, err := env.Store.Links(ctx, contractSource, catalog.EntityGame, []string{"11", "12", "13", "14"})
+		want := map[string]catalog.SourceLink{"11": {LocalID: first}, "12": {LocalID: second, Excluded: true}, "14": {LocalID: gone, Missing: true}}
 		if err != nil || !maps.Equal(links, want) {
 			t.Fatalf("links %v %v, want %v", links, err, want)
 		}

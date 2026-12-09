@@ -278,14 +278,25 @@ func (s *Service) pull(ctx context.Context, name string, feed ChangeFeed) error 
 	if err != nil {
 		return err
 	}
-	applied := 0
+	applied, started := 0, false
 	for {
-		batch, err := feed.Changes(ctx, cursor, ChangesBatch.Read(s.settings))
-		if err != nil {
-			if recordErr := s.store.RecordPullFailure(ctx, name, err.Error(), s.now()); recordErr != nil {
-				return errors.Join(err, recordErr)
+		if cursor == "" && !started {
+			queued, next, err := s.start(ctx, name, feed)
+			if err != nil {
+				return err
 			}
-			return ErrSourceUnavailable.Wrap(err)
+			applied, cursor, started = applied+queued, next, true
+		}
+		batch, err := feed.Changes(ctx, cursor, ChangesBatch.Read(s.settings))
+		if errors.Is(err, ErrCursorExpired) && !started {
+			cursor = ""
+			if err := s.store.SaveCursor(ctx, name, cursor); err != nil {
+				return err
+			}
+			continue
+		}
+		if err != nil {
+			return s.pullFailed(ctx, name, err)
 		}
 		for _, change := range batch.Changes {
 			if err := s.applyChange(ctx, name, change); err != nil {
@@ -304,6 +315,37 @@ func (s *Service) pull(ctx context.Context, name string, feed ChangeFeed) error 
 			return s.store.RecordPull(ctx, name, applied, s.now())
 		}
 	}
+}
+
+func (s *Service) start(ctx context.Context, name string, feed ChangeFeed) (int, string, error) {
+	snapshot, err := feed.Snapshot(ctx, EntityGame)
+	if err != nil {
+		return 0, "", s.pullFailed(ctx, name, err)
+	}
+	queued := 0
+	for externalIDs := range slices.Chunk(snapshot.ExternalIDs, ChangesBatch.Read(s.settings)) {
+		links, err := s.store.Links(ctx, name, EntityGame, externalIDs)
+		if err != nil {
+			return 0, "", err
+		}
+		for _, externalID := range externalIDs {
+			if link, known := links[externalID]; known && (link.Excluded || !link.Missing) {
+				continue
+			}
+			if err := s.queue.Enqueue(ctx, ImportJob{Source: name, Entity: EntityGame, ExternalID: externalID}); err != nil {
+				return 0, "", err
+			}
+			queued++
+		}
+	}
+	return queued, snapshot.Cursor, s.store.SaveCursor(ctx, name, snapshot.Cursor)
+}
+
+func (s *Service) pullFailed(ctx context.Context, name string, failure error) error {
+	if err := s.store.RecordPullFailure(ctx, name, failure.Error(), s.now()); err != nil {
+		return errors.Join(failure, err)
+	}
+	return ErrSourceUnavailable.Wrap(failure)
 }
 
 func (s *Service) applyChange(ctx context.Context, source string, change Change) error {

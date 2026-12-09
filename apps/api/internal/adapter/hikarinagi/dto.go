@@ -195,7 +195,6 @@ type searchPageDTO struct {
 }
 
 type changeDTO struct {
-	ID           int64  `json:"id"`
 	ResourceType string `json:"resource_type"`
 	ResourceID   int    `json:"resource_id"`
 	Kind         string `json:"kind"`
@@ -203,9 +202,23 @@ type changeDTO struct {
 }
 
 type changesDTO struct {
-	Items    []changeDTO `json:"items"`
-	LatestID int64       `json:"latest_id"`
-	HasMore  bool        `json:"has_more"`
+	Items   []changeDTO `json:"items"`
+	Cursor  string      `json:"cursor"`
+	HasMore bool        `json:"has_more"`
+}
+
+type snapshotFileDTO struct {
+	Type string `json:"type"`
+	URL  string `json:"url"`
+}
+
+type snapshotDTO struct {
+	Cursor string            `json:"cursor"`
+	Files  []snapshotFileDTO `json:"files"`
+}
+
+type snapshotLineDTO struct {
+	ID int `json:"id"`
 }
 
 func revision(revisedAt *string, updatedAt string) string {
