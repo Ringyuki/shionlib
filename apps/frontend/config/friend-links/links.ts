@@ -50,8 +50,8 @@ export const friendLinks: FriendLink[] = [
   {
     id: 7,
     name: 'SakuGAL',
-    url: 'https://sakugal.com',
-    logo: 'https://sakugal.com/favicon.ico',
+    url: 'https://game.sakugal.org',
+    logo: 'https://game.sakugal.org/favicon.ico',
     description: '免费galgame资源分享-珍惜每一段恋之故事',
   },
 ]
