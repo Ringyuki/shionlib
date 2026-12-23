@@ -88,7 +88,7 @@ test.describe('as an administrator', () => {
     await expect(source).toContainText('8 个游戏')
     await expect(source).toContainText('734120-14026721')
     await expect(source).toContainText('更新了 14 个条目')
-    await expect(source).toContainText('5 小时前')
+    await expect(source).toContainText(/5\s*小时前/)
     await expect(source).toContainText('更新了 86 个条目')
 
     const excluded = page.getByRole('table', { name: '不再收录的条目' })
