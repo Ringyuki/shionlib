@@ -22,7 +22,7 @@ func (GameRelation) Fields() []ent.Field {
 		serialID(),
 		field.Int("from_game_id").SchemaType(pg("integer")),
 		field.Int("to_game_id").SchemaType(pg("integer")),
-		field.Enum("relation").Values("SEQUEL", "PREQUEL", "SIDE_STORY", "MAIN_STORY", "VARIANT", "MAIN_VERSION", "COLLECTION", "COLLECTED_WORK", "SAME_UNIVERSE", "DIFFERENT_ADAPTATION", "EXPANSION").SchemaType(pgEnum("game_relation_type")),
+		field.Enum("relation").Values("SEQUEL", "PREQUEL", "SIDE_STORY", "MAIN_STORY", "VARIANT", "MAIN_VERSION", "COLLECTION", "COLLECTED_WORK", "SAME_UNIVERSE", "DIFFERENT_ADAPTATION", "EXPANSION", "FAN_DISC", "MAIN_GAME", "REMAKE", "ORIGINAL", "SAME_SERIES").SchemaType(pgEnum("game_relation_type")),
 		created(),
 		updated(),
 	}

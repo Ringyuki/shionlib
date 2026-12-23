@@ -41,6 +41,5 @@ func (CatalogSourceLink) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("source", "entity", "external_id").Unique().StorageKey("catalog_source_links_source_entity_external_id_key"),
 		index.Fields("source", "entity", "local_id").Unique().StorageKey("catalog_source_links_source_entity_local_id_key"),
-		index.Fields("source", "synced_at").StorageKey("catalog_source_links_source_synced_at_idx"),
 	}
 }

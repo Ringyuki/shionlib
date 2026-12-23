@@ -82,7 +82,11 @@
     "SAME_UNIVERSE": "同一世界观",
     "DIFFERENT_ADAPTATION": "其他改编",
     "SHARED_CHARACTERS": "共享角色",
-    "FAN_DISC": "Fan Disc"
+    "FAN_DISC": "Fan Disc",
+    "MAIN_GAME": "本篇",
+    "REMAKE": "重制版",
+    "ORIGINAL": "原版",
+    "SAME_SERIES": "同系列"
   },
   "meta": {
     "developers": "开发商",

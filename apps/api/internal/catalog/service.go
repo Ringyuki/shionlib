@@ -76,7 +76,7 @@ func (s *Service) importEntry(ctx context.Context, ref Ref, include bool) (int, 
 	if !ref.Entity.Valid() || ref.ExternalID == "" {
 		return 0, ErrEntryNotFound.New()
 	}
-	write, err := s.fetch(ctx, source, ref)
+	entry, err := fetch(ctx, source, ref)
 	if errors.Is(err, ErrNotFound) {
 		if err := s.store.MarkMissing(ctx, ref, ref.Entity == EntityGame, s.now()); err != nil {
 			return 0, err
@@ -89,18 +89,7 @@ func (s *Service) importEntry(ctx context.Context, ref Ref, include bool) (int, 
 	if err != nil {
 		return 0, ErrSourceUnavailable.Wrap(s.recorded(ctx, ref, err))
 	}
-	var localID int
-	var related []Ref
-	err = s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
-		if include {
-			if err := s.store.Include(ctx, ref); err != nil {
-				return err
-			}
-		}
-		var applyErr error
-		localID, related, applyErr = write(ctx)
-		return applyErr
-	})
+	localID, related, err := s.apply(ctx, s.prepare(ref.Source, entry), include)
 	if err != nil {
 		return 0, s.recorded(ctx, ref, err)
 	}
@@ -122,45 +111,63 @@ func (s *Service) recorded(ctx context.Context, ref Ref, failure error) error {
 	return failure
 }
 
-func (s *Service) fetch(ctx context.Context, source Source, ref Ref) (writeFunc, error) {
-	name := source.Name()
+func fetch(ctx context.Context, source Source, ref Ref) (Entry, error) {
 	switch ref.Entity {
 	case EntityGame:
 		snapshot, err := source.Game(ctx, ref.ExternalID)
-		if err != nil {
-			return nil, err
-		}
-		record := ToGameRecord(name, snapshot)
-		return func(ctx context.Context) (int, []Ref, error) {
-			id, related, err := s.store.ApplyGame(ctx, name, record, s.opts.CreatorID, s.now())
+		return GameEntry(snapshot), err
+	case EntityDeveloper:
+		snapshot, err := source.Developer(ctx, ref.ExternalID)
+		return DeveloperEntry(snapshot), err
+	case EntityCharacter:
+		snapshot, err := source.Character(ctx, ref.ExternalID)
+		return CharacterEntry(snapshot), err
+	default:
+		return Entry{}, fmt.Errorf("unsupported catalog entity %q", ref.Entity)
+	}
+}
+
+func (s *Service) prepare(source string, entry Entry) update {
+	switch {
+	case entry.Game != nil:
+		record := ToGameRecord(source, *entry.Game)
+		ref := Ref{Source: source, Entity: EntityGame, ExternalID: record.ExternalID}
+		return update{ref: ref, revision: record.Revision, write: func(ctx context.Context) (int, []Ref, error) {
+			id, related, err := s.store.ApplyGame(ctx, source, record, s.opts.CreatorID, s.now())
 			if err != nil {
 				return 0, nil, err
 			}
-			return id, related, s.screen(ctx, Ref{Source: name, Entity: EntityGame, ExternalID: record.ExternalID}, id, snapshot.Title.OriginLang)
-		}, nil
-	case EntityDeveloper:
-		snapshot, err := source.Developer(ctx, ref.ExternalID)
-		if err != nil {
-			return nil, err
-		}
-		record := ToDeveloperRecord(name, snapshot)
-		return func(ctx context.Context) (int, []Ref, error) {
-			id, err := s.store.ApplyDeveloper(ctx, name, record, s.now())
+			return id, related, s.screen(ctx, ref, id, entry.Game.Title.OriginLang)
+		}}
+	case entry.Developer != nil:
+		record := ToDeveloperRecord(source, *entry.Developer)
+		return update{ref: Ref{Source: source, Entity: EntityDeveloper, ExternalID: record.ExternalID}, revision: record.Revision, write: func(ctx context.Context) (int, []Ref, error) {
+			id, err := s.store.ApplyDeveloper(ctx, source, record, s.now())
 			return id, nil, err
-		}, nil
-	case EntityCharacter:
-		snapshot, err := source.Character(ctx, ref.ExternalID)
-		if err != nil {
-			return nil, err
-		}
-		record := ToCharacterRecord(name, snapshot)
-		return func(ctx context.Context) (int, []Ref, error) {
-			id, err := s.store.ApplyCharacter(ctx, name, record, s.now())
-			return id, nil, err
-		}, nil
+		}}
 	default:
-		return nil, fmt.Errorf("unsupported catalog entity %q", ref.Entity)
+		record := ToCharacterRecord(source, *entry.Character)
+		return update{ref: Ref{Source: source, Entity: EntityCharacter, ExternalID: record.ExternalID}, revision: record.Revision, write: func(ctx context.Context) (int, []Ref, error) {
+			id, err := s.store.ApplyCharacter(ctx, source, record, s.now())
+			return id, nil, err
+		}}
 	}
+}
+
+func (s *Service) apply(ctx context.Context, change update, include bool) (int, []Ref, error) {
+	var localID int
+	var related []Ref
+	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
+		if include {
+			if err := s.store.Include(ctx, change.ref); err != nil {
+				return err
+			}
+		}
+		var err error
+		localID, related, err = change.write(ctx)
+		return err
+	})
+	return localID, related, err
 }
 
 func (s *Service) screen(ctx context.Context, ref Ref, gameID int, originLang string) error {
@@ -190,34 +197,6 @@ func (s *Service) Exclude(ctx context.Context, entity Entity, localID int, by Ex
 
 func (s *Service) ExcludedEntries(ctx context.Context, page, size int) ([]ExcludedEntry, int, error) {
 	return s.store.ExcludedEntries(ctx, (max(page, 1)-1)*size, size)
-}
-
-func (s *Service) RefreshStale(ctx context.Context) error {
-	before := s.now().Add(-RefreshInterval.Read(s.settings))
-	batch := RefreshBatch.Read(s.settings)
-	for name := range s.sources {
-		refs, err := s.store.Unscreened(ctx, name, batch)
-		if err != nil {
-			return err
-		}
-		if len(refs) < batch {
-			stale, err := s.store.Stale(ctx, name, before, batch)
-			if err != nil {
-				return err
-			}
-			for _, ref := range stale {
-				if len(refs) < batch && !slices.Contains(refs, ref) {
-					refs = append(refs, ref)
-				}
-			}
-		}
-		for _, ref := range refs {
-			if err := s.queue.Enqueue(ctx, ImportJob(ref)); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
 }
 
 func (s *Service) PullChanges(ctx context.Context) error {
@@ -270,7 +249,7 @@ func (s *Service) status(ctx context.Context, name string) (SourceStatus, error)
 		return SourceStatus{}, err
 	}
 	_, incremental := s.sources[name].(ChangeFeed)
-	return SourceStatus{Name: name, Incremental: incremental, Counts: counts, Sync: state, Refreshes: RefreshInterval.Read(s.settings)}, nil
+	return SourceStatus{Name: name, Incremental: incremental, Counts: counts, Sync: state}, nil
 }
 
 func (s *Service) pull(ctx context.Context, name string, feed ChangeFeed) error {
@@ -278,67 +257,51 @@ func (s *Service) pull(ctx context.Context, name string, feed ChangeFeed) error 
 	if err != nil {
 		return err
 	}
-	applied, started := 0, false
-	for {
-		if cursor == "" && !started {
-			queued, next, err := s.start(ctx, name, feed)
-			if err != nil {
-				return err
-			}
-			applied, cursor, started = applied+queued, next, true
+	if cursor == "" {
+		return s.queue.Enqueue(ctx, SnapshotJob{Source: name})
+	}
+	applied, err := s.follow(ctx, name, feed, cursor, func(cursor string) error {
+		return s.store.SaveCursor(ctx, name, cursor)
+	})
+	if errors.Is(err, ErrCursorExpired) {
+		if err := s.store.SaveCursor(ctx, name, ""); err != nil {
+			return err
 		}
+		return s.queue.Enqueue(ctx, SnapshotJob{Source: name})
+	}
+	if err != nil {
+		return err
+	}
+	return s.store.RecordPull(ctx, name, applied, s.now())
+}
+
+func (s *Service) follow(ctx context.Context, name string, feed ChangeFeed, cursor string, reached func(cursor string) error) (int, error) {
+	applied := 0
+	for {
 		batch, err := feed.Changes(ctx, cursor, ChangesBatch.Read(s.settings))
-		if errors.Is(err, ErrCursorExpired) && !started {
-			cursor = ""
-			if err := s.store.SaveCursor(ctx, name, cursor); err != nil {
-				return err
-			}
-			continue
+		if errors.Is(err, ErrCursorExpired) {
+			return applied, err
 		}
 		if err != nil {
-			return s.pullFailed(ctx, name, err)
+			return applied, s.pullFailed(ctx, name, err)
 		}
 		for _, change := range batch.Changes {
 			if err := s.applyChange(ctx, name, change); err != nil {
-				return err
+				return applied, err
 			}
 			applied++
 		}
 		advanced := batch.Cursor != "" && batch.Cursor != cursor
 		if advanced {
 			cursor = batch.Cursor
-			if err := s.store.SaveCursor(ctx, name, cursor); err != nil {
-				return err
+			if err := reached(cursor); err != nil {
+				return applied, err
 			}
 		}
 		if !batch.HasMore || !advanced {
-			return s.store.RecordPull(ctx, name, applied, s.now())
+			return applied, nil
 		}
 	}
-}
-
-func (s *Service) start(ctx context.Context, name string, feed ChangeFeed) (int, string, error) {
-	snapshot, err := feed.Snapshot(ctx, EntityGame)
-	if err != nil {
-		return 0, "", s.pullFailed(ctx, name, err)
-	}
-	queued := 0
-	for externalIDs := range slices.Chunk(snapshot.ExternalIDs, ChangesBatch.Read(s.settings)) {
-		links, err := s.store.Links(ctx, name, EntityGame, externalIDs)
-		if err != nil {
-			return 0, "", err
-		}
-		for _, externalID := range externalIDs {
-			if link, known := links[externalID]; known && (link.Excluded || !link.Missing) {
-				continue
-			}
-			if err := s.queue.Enqueue(ctx, ImportJob{Source: name, Entity: EntityGame, ExternalID: externalID}); err != nil {
-				return 0, "", err
-			}
-			queued++
-		}
-	}
-	return queued, snapshot.Cursor, s.store.SaveCursor(ctx, name, snapshot.Cursor)
 }
 
 func (s *Service) pullFailed(ctx context.Context, name string, failure error) error {
@@ -463,4 +426,160 @@ func (s *Service) Sources() []string {
 	}
 	slices.Sort(names)
 	return names
+}
+
+func (s *Service) CheckSnapshots(ctx context.Context) error {
+	for _, name := range s.Sources() {
+		if _, ok := s.sources[name].(ChangeFeed); !ok {
+			continue
+		}
+		if err := s.queue.Enqueue(ctx, SnapshotJob{Source: name}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Service) ApplySnapshot(ctx context.Context, name string) error {
+	source, err := s.source(name)
+	if err != nil {
+		return err
+	}
+	feed, ok := source.(ChangeFeed)
+	if !ok {
+		return ErrNoChangeFeed.WithArgs(map[string]any{"source": name})
+	}
+	snapshot, err := feed.Snapshot(ctx)
+	if err != nil {
+		return s.pullFailed(ctx, name, err)
+	}
+	state, err := s.store.SyncState(ctx, name)
+	if err != nil {
+		return err
+	}
+	if state.Covers(snapshot) {
+		return nil
+	}
+	changes := 0
+	for _, entity := range snapshotEntities {
+		applied, err := s.applyEntries(ctx, name, feed, snapshot, entity)
+		if err != nil {
+			return err
+		}
+		changes += applied
+	}
+	cursor := snapshot.Cursor
+	_, err = s.follow(ctx, name, feed, cursor, func(reached string) error {
+		cursor = reached
+		return nil
+	})
+	if errors.Is(err, ErrCursorExpired) {
+		return s.pullFailed(ctx, name, err)
+	}
+	if err != nil {
+		return err
+	}
+	current, err := s.store.Cursor(ctx, name)
+	if err != nil {
+		return err
+	}
+	if current == "" {
+		if err := s.store.SaveCursor(ctx, name, cursor); err != nil {
+			return err
+		}
+	}
+	return s.store.RecordSnapshot(ctx, name, snapshot.TakenAt, changes, s.now())
+}
+
+func (s *Service) applyEntries(ctx context.Context, name string, feed ChangeFeed, snapshot Snapshot, entity Entity) (int, error) {
+	size := ChangesBatch.Read(s.settings)
+	batch := make([]Entry, 0, size)
+	listed := map[string]bool{}
+	applied := 0
+	var failure error
+	flush := func() error {
+		count, err := s.applyBatch(ctx, name, snapshot, entity, batch)
+		applied += count
+		batch = batch[:0]
+		failure = err
+		return err
+	}
+	err := feed.SnapshotEntries(ctx, entity, func(entry Entry) error {
+		listed[entry.ExternalID] = true
+		batch = append(batch, entry)
+		if len(batch) < size {
+			return nil
+		}
+		return flush()
+	})
+	if failure != nil {
+		return applied, failure
+	}
+	if err != nil {
+		return applied, s.pullFailed(ctx, name, err)
+	}
+	if err := flush(); err != nil {
+		return applied, err
+	}
+	return applied, s.checkUnlisted(ctx, name, snapshot, entity, listed)
+}
+
+func (s *Service) applyBatch(ctx context.Context, name string, snapshot Snapshot, entity Entity, entries []Entry) (int, error) {
+	externalIDs := make([]string, len(entries))
+	for i, entry := range entries {
+		externalIDs[i] = entry.ExternalID
+	}
+	links, err := s.store.Links(ctx, name, entity, externalIDs)
+	if err != nil {
+		return 0, err
+	}
+	applied := 0
+	for _, entry := range entries {
+		link, known := links[entry.ExternalID]
+		if !known && entity != EntityGame || link.Excluded || link.CheckedSince(snapshot.TakenAt) {
+			continue
+		}
+		change := s.prepare(name, entry)
+		if known && link.MissingAt == nil && link.Revision == change.revision {
+			continue
+		}
+		written, err := s.applyListed(ctx, change)
+		if err != nil {
+			return applied, err
+		}
+		if written {
+			applied++
+		}
+	}
+	return applied, nil
+}
+
+func (s *Service) applyListed(ctx context.Context, change update) (bool, error) {
+	localID, _, err := s.apply(ctx, change, false)
+	if err != nil {
+		if ctx.Err() != nil {
+			return false, err
+		}
+		return false, s.queue.Enqueue(ctx, ImportJob(change.ref))
+	}
+	if change.ref.Entity != EntityGame {
+		return true, nil
+	}
+	return true, s.followers.GameImported(ctx, localID)
+}
+
+func (s *Service) checkUnlisted(ctx context.Context, name string, snapshot Snapshot, entity Entity, listed map[string]bool) error {
+	linked, err := s.store.LinkedBefore(ctx, name, entity, snapshot.TakenAt)
+	if err != nil {
+		return err
+	}
+	for _, externalID := range linked {
+		if listed[externalID] {
+			continue
+		}
+		if err := s.queue.Enqueue(ctx, ImportJob{Source: name, Entity: entity, ExternalID: externalID}); err != nil {
+			return err
+		}
+	}
+	return nil
 }

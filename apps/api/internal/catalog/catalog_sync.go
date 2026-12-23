@@ -2,12 +2,20 @@ package catalog
 
 import "time"
 
+var snapshotEntities = []Entity{EntityGame, EntityDeveloper, EntityCharacter}
+
 type SyncState struct {
-	Cursor    string
-	PulledAt  *time.Time
-	Changes   int
-	FailedAt  *time.Time
-	LastError *string
+	Cursor          string
+	PulledAt        *time.Time
+	Changes         int
+	SnapshotAt      *time.Time
+	SnapshotChanges int
+	FailedAt        *time.Time
+	LastError       *string
+}
+
+func (s SyncState) Covers(snapshot Snapshot) bool {
+	return s.Cursor != "" && s.SnapshotAt != nil && !snapshot.TakenAt.After(*s.SnapshotAt)
 }
 
 type LinkCounts struct {
@@ -21,7 +29,6 @@ type SourceStatus struct {
 	Incremental bool
 	Counts      LinkCounts
 	Sync        SyncState
-	Refreshes   time.Duration
 }
 
 type Exclusion struct {

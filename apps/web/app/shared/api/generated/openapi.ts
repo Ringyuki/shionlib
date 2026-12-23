@@ -6700,13 +6700,13 @@ export type components = {
             changes: number;
             /** Format: int64 */
             characters: number;
-            /** @description Position in the change feed of the source; empty before the first pull */
+            /** @description Position in the change feed of the source; empty until a snapshot was applied */
             cursor: string;
             /** Format: int64 */
             developers: number;
             /**
              * Format: date-time
-             * @description When a pull failed since the last one that worked
+             * @description When a pull or a snapshot failed since the last one that worked
              */
             failed_at: string | null;
             /**
@@ -6724,10 +6724,15 @@ export type components = {
              */
             pulled_at: string | null;
             /**
-             * Format: int64
-             * @description Entries that were not synced for this long are fetched again
+             * Format: date-time
+             * @description When the source took the snapshot all entries were last compared with
              */
-            refresh_seconds: number;
+            snapshot_at: string | null;
+            /**
+             * Format: int64
+             * @description Entries that differed from that snapshot and were updated
+             */
+            snapshot_changes: number;
         };
         CharacterAppearanceDTO: {
             actor: string | null;

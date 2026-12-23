@@ -74,6 +74,16 @@ func Changes(v int) predicate.CatalogSyncCursor {
 	return predicate.CatalogSyncCursor(sql.FieldEQ(FieldChanges, v))
 }
 
+// SnapshotAt applies equality check predicate on the "snapshot_at" field. It's identical to SnapshotAtEQ.
+func SnapshotAt(v time.Time) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldEQ(FieldSnapshotAt, v))
+}
+
+// SnapshotChanges applies equality check predicate on the "snapshot_changes" field. It's identical to SnapshotChangesEQ.
+func SnapshotChanges(v int) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldEQ(FieldSnapshotChanges, v))
+}
+
 // FailedAt applies equality check predicate on the "failed_at" field. It's identical to FailedAtEQ.
 func FailedAt(v time.Time) predicate.CatalogSyncCursor {
 	return predicate.CatalogSyncCursor(sql.FieldEQ(FieldFailedAt, v))
@@ -312,6 +322,96 @@ func ChangesLT(v int) predicate.CatalogSyncCursor {
 // ChangesLTE applies the LTE predicate on the "changes" field.
 func ChangesLTE(v int) predicate.CatalogSyncCursor {
 	return predicate.CatalogSyncCursor(sql.FieldLTE(FieldChanges, v))
+}
+
+// SnapshotAtEQ applies the EQ predicate on the "snapshot_at" field.
+func SnapshotAtEQ(v time.Time) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldEQ(FieldSnapshotAt, v))
+}
+
+// SnapshotAtNEQ applies the NEQ predicate on the "snapshot_at" field.
+func SnapshotAtNEQ(v time.Time) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldNEQ(FieldSnapshotAt, v))
+}
+
+// SnapshotAtIn applies the In predicate on the "snapshot_at" field.
+func SnapshotAtIn(vs ...time.Time) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldIn(FieldSnapshotAt, vs...))
+}
+
+// SnapshotAtNotIn applies the NotIn predicate on the "snapshot_at" field.
+func SnapshotAtNotIn(vs ...time.Time) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldNotIn(FieldSnapshotAt, vs...))
+}
+
+// SnapshotAtGT applies the GT predicate on the "snapshot_at" field.
+func SnapshotAtGT(v time.Time) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldGT(FieldSnapshotAt, v))
+}
+
+// SnapshotAtGTE applies the GTE predicate on the "snapshot_at" field.
+func SnapshotAtGTE(v time.Time) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldGTE(FieldSnapshotAt, v))
+}
+
+// SnapshotAtLT applies the LT predicate on the "snapshot_at" field.
+func SnapshotAtLT(v time.Time) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldLT(FieldSnapshotAt, v))
+}
+
+// SnapshotAtLTE applies the LTE predicate on the "snapshot_at" field.
+func SnapshotAtLTE(v time.Time) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldLTE(FieldSnapshotAt, v))
+}
+
+// SnapshotAtIsNil applies the IsNil predicate on the "snapshot_at" field.
+func SnapshotAtIsNil() predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldIsNull(FieldSnapshotAt))
+}
+
+// SnapshotAtNotNil applies the NotNil predicate on the "snapshot_at" field.
+func SnapshotAtNotNil() predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldNotNull(FieldSnapshotAt))
+}
+
+// SnapshotChangesEQ applies the EQ predicate on the "snapshot_changes" field.
+func SnapshotChangesEQ(v int) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldEQ(FieldSnapshotChanges, v))
+}
+
+// SnapshotChangesNEQ applies the NEQ predicate on the "snapshot_changes" field.
+func SnapshotChangesNEQ(v int) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldNEQ(FieldSnapshotChanges, v))
+}
+
+// SnapshotChangesIn applies the In predicate on the "snapshot_changes" field.
+func SnapshotChangesIn(vs ...int) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldIn(FieldSnapshotChanges, vs...))
+}
+
+// SnapshotChangesNotIn applies the NotIn predicate on the "snapshot_changes" field.
+func SnapshotChangesNotIn(vs ...int) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldNotIn(FieldSnapshotChanges, vs...))
+}
+
+// SnapshotChangesGT applies the GT predicate on the "snapshot_changes" field.
+func SnapshotChangesGT(v int) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldGT(FieldSnapshotChanges, v))
+}
+
+// SnapshotChangesGTE applies the GTE predicate on the "snapshot_changes" field.
+func SnapshotChangesGTE(v int) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldGTE(FieldSnapshotChanges, v))
+}
+
+// SnapshotChangesLT applies the LT predicate on the "snapshot_changes" field.
+func SnapshotChangesLT(v int) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldLT(FieldSnapshotChanges, v))
+}
+
+// SnapshotChangesLTE applies the LTE predicate on the "snapshot_changes" field.
+func SnapshotChangesLTE(v int) predicate.CatalogSyncCursor {
+	return predicate.CatalogSyncCursor(sql.FieldLTE(FieldSnapshotChanges, v))
 }
 
 // FailedAtEQ applies the EQ predicate on the "failed_at" field.

@@ -167,7 +167,7 @@ type Catalog struct {
 }
 
 type Hikarinagi struct {
-	APIBaseURL     string        `env:"HIKARINAGI_API_BASE_URL" envDefault:"https://api.hikarinagi.org/api/v3"`
+	APIBaseURL     string        `env:"HIKARINAGI_API_BASE_URL" envDefault:"https://api.hikarinagi.org/v4"`
 	TokenURL       string        `env:"HIKARINAGI_TOKEN_URL" envDefault:"https://id.hikarinagi.org/oidc/token"`
 	ClientID       string        `env:"HIKARINAGI_CLIENT_ID"`
 	ClientSecret   string        `env:"HIKARINAGI_CLIENT_SECRET"`

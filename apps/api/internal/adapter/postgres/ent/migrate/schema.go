@@ -683,11 +683,6 @@ var (
 				Unique:  true,
 				Columns: []*schema.Column{CatalogSourceLinksColumns[1], CatalogSourceLinksColumns[2], CatalogSourceLinksColumns[4]},
 			},
-			{
-				Name:    "catalog_source_links_source_synced_at_idx",
-				Unique:  false,
-				Columns: []*schema.Column{CatalogSourceLinksColumns[1], CatalogSourceLinksColumns[6]},
-			},
 		},
 	}
 	// CatalogSyncCursorsColumns holds the columns for the "catalog_sync_cursors" table.
@@ -697,6 +692,8 @@ var (
 		{Name: "cursor", Type: field.TypeString, Size: 255, SchemaType: map[string]string{"postgres": "character varying(255)"}},
 		{Name: "pulled_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamp(3) without time zone"}},
 		{Name: "changes", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"postgres": "integer"}},
+		{Name: "snapshot_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamp(3) without time zone"}},
+		{Name: "snapshot_changes", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"postgres": "integer"}},
 		{Name: "failed_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamp(3) without time zone"}},
 		{Name: "last_error", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "character varying(500)"}},
 		{Name: "created", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP"), SchemaType: map[string]string{"postgres": "timestamp(3) without time zone"}},
@@ -1858,7 +1855,7 @@ var (
 	// GameRelationsColumns holds the columns for the "game_relations" table.
 	GameRelationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"postgres": "serial"}},
-		{Name: "relation", Type: field.TypeEnum, Enums: []string{"SEQUEL", "PREQUEL", "SIDE_STORY", "MAIN_STORY", "VARIANT", "MAIN_VERSION", "COLLECTION", "COLLECTED_WORK", "SAME_UNIVERSE", "DIFFERENT_ADAPTATION", "EXPANSION"}, SchemaType: map[string]string{"postgres": "game_relation_type"}},
+		{Name: "relation", Type: field.TypeEnum, Enums: []string{"SEQUEL", "PREQUEL", "SIDE_STORY", "MAIN_STORY", "VARIANT", "MAIN_VERSION", "COLLECTION", "COLLECTED_WORK", "SAME_UNIVERSE", "DIFFERENT_ADAPTATION", "EXPANSION", "FAN_DISC", "MAIN_GAME", "REMAKE", "ORIGINAL", "SAME_SERIES"}, SchemaType: map[string]string{"postgres": "game_relation_type"}},
 		{Name: "created", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP"), SchemaType: map[string]string{"postgres": "timestamp(3) without time zone"}},
 		{Name: "updated", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamp(3) without time zone"}},
 		{Name: "from_game_id", Type: field.TypeInt, SchemaType: map[string]string{"postgres": "serial"}},

@@ -7,32 +7,34 @@ import (
 )
 
 type catalogSourceDTO struct {
-	Name        string     `json:"name"`
-	Incremental bool       `json:"incremental" doc:"Whether the source reports its changes, so they can be pulled"`
-	Games       int        `json:"games" doc:"Games of the source that are kept here"`
-	Developers  int        `json:"developers"`
-	Characters  int        `json:"characters"`
-	Cursor      string     `json:"cursor" doc:"Position in the change feed of the source; empty before the first pull"`
-	PulledAt    *time.Time `json:"pulled_at" doc:"When the changes were last pulled"`
-	Changes     int        `json:"changes" doc:"Changes the last pull applied"`
-	FailedAt    *time.Time `json:"failed_at" doc:"When a pull failed since the last one that worked"`
-	LastError   *string    `json:"last_error"`
-	Refreshes   int64      `json:"refresh_seconds" doc:"Entries that were not synced for this long are fetched again"`
+	Name            string     `json:"name"`
+	Incremental     bool       `json:"incremental" doc:"Whether the source reports its changes, so they can be pulled"`
+	Games           int        `json:"games" doc:"Games of the source that are kept here"`
+	Developers      int        `json:"developers"`
+	Characters      int        `json:"characters"`
+	Cursor          string     `json:"cursor" doc:"Position in the change feed of the source; empty until a snapshot was applied"`
+	PulledAt        *time.Time `json:"pulled_at" doc:"When the changes were last pulled"`
+	Changes         int        `json:"changes" doc:"Changes the last pull applied"`
+	SnapshotAt      *time.Time `json:"snapshot_at" doc:"When the source took the snapshot all entries were last compared with"`
+	SnapshotChanges int        `json:"snapshot_changes" doc:"Entries that differed from that snapshot and were updated"`
+	FailedAt        *time.Time `json:"failed_at" doc:"When a pull or a snapshot failed since the last one that worked"`
+	LastError       *string    `json:"last_error"`
 }
 
 func toCatalogSourceDTO(status catalog.SourceStatus) catalogSourceDTO {
 	return catalogSourceDTO{
-		Name:        status.Name,
-		Incremental: status.Incremental,
-		Games:       status.Counts.Games,
-		Developers:  status.Counts.Developers,
-		Characters:  status.Counts.Characters,
-		Cursor:      status.Sync.Cursor,
-		PulledAt:    status.Sync.PulledAt,
-		Changes:     status.Sync.Changes,
-		FailedAt:    status.Sync.FailedAt,
-		LastError:   status.Sync.LastError,
-		Refreshes:   int64(status.Refreshes / time.Second),
+		Name:            status.Name,
+		Incremental:     status.Incremental,
+		Games:           status.Counts.Games,
+		Developers:      status.Counts.Developers,
+		Characters:      status.Counts.Characters,
+		Cursor:          status.Sync.Cursor,
+		PulledAt:        status.Sync.PulledAt,
+		Changes:         status.Sync.Changes,
+		SnapshotAt:      status.Sync.SnapshotAt,
+		SnapshotChanges: status.Sync.SnapshotChanges,
+		FailedAt:        status.Sync.FailedAt,
+		LastError:       status.Sync.LastError,
 	}
 }
 

@@ -53,7 +53,7 @@ func TestCatalogRoutesRequireAdmins(t *testing.T) {
 	server.Expect(server.Do(apitest.Request{Method: http.MethodGet, Path: "/admin/catalog/sources", As: &user}), http.StatusForbidden, http.StatusForbidden)
 	resp := server.Do(apitest.Request{Method: http.MethodGet, Path: "/admin/catalog/sources", As: &admin})
 	server.Expect(resp, http.StatusOK, 0)
-	want := `[{"name":"hikarinagi","incremental":true,"games":0,"developers":0,"characters":0,"cursor":"","pulled_at":null,"changes":0,"failed_at":null,"last_error":null,"refresh_seconds":604800}]`
+	want := `[{"name":"hikarinagi","incremental":true,"games":0,"developers":0,"characters":0,"cursor":"","pulled_at":null,"changes":0,"snapshot_at":null,"snapshot_changes":0,"failed_at":null,"last_error":null}]`
 	if string(resp.Data) != want {
 		t.Fatalf("sources %s", resp.Data)
 	}
@@ -67,18 +67,28 @@ func TestCatalogRoutesRequireAdmins(t *testing.T) {
 func TestSyncPullsASourceAndReportsWhatItFound(t *testing.T) {
 	server, source, queue, store := setupWithStore(t)
 	store.Seed(catalog.Ref{Source: catalog.SourceHikarinagi, Entity: catalog.EntityGame, ExternalID: "10"}, nil)
-	source.Snapshots[catalog.EntityGame] = catalog.Snapshot{Cursor: "734120-14026720", ExternalIDs: []string{"10", "11"}}
 	source.Feed["734120-14026720"] = catalog.ChangeBatch{
 		Changes: []catalog.Change{{Entity: catalog.EntityGame, ExternalID: "10", Kind: catalog.ChangeUpsert}},
 		Cursor:  "734120-14026721",
 	}
+	started := server.Do(apitest.Request{Method: http.MethodPost, Path: "/admin/catalog/sources/hikarinagi/sync", As: &admin})
+	server.Expect(started, http.StatusCreated, 0)
+	if !strings.Contains(string(started.Data), `"cursor":"","pulled_at":null`) || len(queue.Snapshots) != 1 || len(queue.Jobs) != 0 {
+		t.Fatalf("the first sync asks for the snapshot: %s %+v", started.Data, queue.Snapshots)
+	}
+	if err := store.SaveCursor(t.Context(), catalog.SourceHikarinagi, "734120-14026720"); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.RecordSnapshot(t.Context(), catalog.SourceHikarinagi, apitest.Now, 7, apitest.Now); err != nil {
+		t.Fatal(err)
+	}
 	resp := server.Do(apitest.Request{Method: http.MethodPost, Path: "/admin/catalog/sources/hikarinagi/sync", As: &admin})
 	server.Expect(resp, http.StatusCreated, 0)
-	want := `{"name":"hikarinagi","incremental":true,"games":1,"developers":0,"characters":0,"cursor":"734120-14026721","pulled_at":"2026-10-03T01:02:03.000Z","changes":2,"failed_at":null,"last_error":null,"refresh_seconds":604800}`
+	want := `{"name":"hikarinagi","incremental":true,"games":1,"developers":0,"characters":0,"cursor":"734120-14026721","pulled_at":"2026-10-03T01:02:03.000Z","changes":1,"snapshot_at":"2026-10-03T01:02:03.000Z","snapshot_changes":7,"failed_at":null,"last_error":null}`
 	if string(resp.Data) != want {
 		t.Fatalf("sync\n got %s\nwant %s", resp.Data, want)
 	}
-	if len(queue.Jobs) != 2 {
+	if len(queue.Jobs) != 1 {
 		t.Fatalf("jobs %+v", queue.Jobs)
 	}
 	server.Expect(server.Do(apitest.Request{Method: http.MethodPost, Path: "/admin/catalog/sources/vndb/sync", As: &admin}), http.StatusBadRequest, 620102)

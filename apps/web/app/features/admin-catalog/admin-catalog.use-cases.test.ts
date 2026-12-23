@@ -20,9 +20,10 @@ const source: Source = {
   cursor: '135875',
   pulled_at: '2026-10-12T11:00:00.000Z',
   changes: 14,
+  snapshot_at: '2026-10-12T04:20:00.000Z',
+  snapshot_changes: 86,
   failed_at: null,
   last_error: null,
-  refresh_seconds: 604800,
 }
 
 const bangumi: Authorization = {
@@ -80,6 +81,16 @@ describe('changeCatalog', () => {
     expect(new URL(fake.requests[0]?.url ?? '').pathname).toBe(
       '/admin/catalog/sources/hikarinagi/sync',
     )
+  })
+
+  it('tells that a source without a position compares all entries first', async () => {
+    const fake = fakeApi().on('post', '/admin/catalog/sources/{source}/sync', {
+      ...source,
+      cursor: '',
+    })
+    await expect(
+      changeCatalog(fake.api, { action: 'sync', source: 'hikarinagi' }),
+    ).resolves.toEqual({ kind: 'comparing' })
   })
 
   it('imports an entry by its number at the source', async () => {

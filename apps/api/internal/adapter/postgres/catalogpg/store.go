@@ -139,6 +139,8 @@ func (s *Store) saveLink(ctx context.Context, ref catalog.Ref, localID int, revi
 			u.ClearMissingAt()
 			if revision != "" {
 				u.SetRevision(revision)
+			} else {
+				u.ClearRevision()
 			}
 			u.SetUpdated(at)
 		}).
@@ -316,9 +318,31 @@ func (s *Store) Links(ctx context.Context, source string, entity catalog.Entity,
 		return nil, fmt.Errorf("load source links: %w", err)
 	}
 	for _, row := range rows {
-		links[row.ExternalID] = catalog.SourceLink{LocalID: row.LocalID, Excluded: row.ExcludedAt != nil, Missing: row.MissingAt != nil}
+		link := catalog.SourceLink{LocalID: row.LocalID, Excluded: row.ExcludedAt != nil, SyncedAt: row.SyncedAt, MissingAt: row.MissingAt}
+		if row.Revision != nil {
+			link.Revision = *row.Revision
+		}
+		links[row.ExternalID] = link
 	}
 	return links, nil
+}
+
+func (s *Store) LinkedBefore(ctx context.Context, source string, entity catalog.Entity, at time.Time) ([]string, error) {
+	externalIDs, err := s.db(ctx).CatalogSourceLink.Query().
+		Where(
+			catalogsourcelink.Source(source),
+			catalogsourcelink.Entity(string(entity)),
+			catalogsourcelink.MissingAtIsNil(),
+			catalogsourcelink.ExcludedAtIsNil(),
+			catalogsourcelink.Or(catalogsourcelink.SyncedAtIsNil(), catalogsourcelink.SyncedAtLT(at)),
+		).
+		Order(ent.Asc(catalogsourcelink.FieldID)).
+		Select(catalogsourcelink.FieldExternalID).
+		Strings(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list linked %s entries: %w", entity, err)
+	}
+	return externalIDs, nil
 }
 
 func (s *Store) RecordFailure(ctx context.Context, ref catalog.Ref, reason string, at time.Time) error {
@@ -333,51 +357,6 @@ func (s *Store) RecordFailure(ctx context.Context, ref catalog.Ref, reason strin
 		return fmt.Errorf("record source failure: %w", err)
 	}
 	return nil
-}
-
-func (s *Store) Stale(ctx context.Context, source string, before time.Time, limit int) ([]catalog.Ref, error) {
-	rows, err := s.db(ctx).CatalogSourceLink.Query().
-		Where(
-			catalogsourcelink.Source(source),
-			catalogsourcelink.MissingAtIsNil(),
-			catalogsourcelink.ExcludedAtIsNil(),
-			catalogsourcelink.Or(catalogsourcelink.SyncedAtIsNil(), catalogsourcelink.SyncedAtLT(before)),
-		).
-		Order(func(sel *sql.Selector) {
-			sel.OrderExpr(sql.Expr(sel.C(catalogsourcelink.FieldSyncedAt) + " ASC NULLS FIRST"))
-		}, ent.Asc(catalogsourcelink.FieldID)).
-		Limit(limit).
-		All(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list stale source links: %w", err)
-	}
-	refs := make([]catalog.Ref, len(rows))
-	for i, row := range rows {
-		refs[i] = catalog.Ref{Source: row.Source, Entity: catalog.Entity(row.Entity), ExternalID: row.ExternalID}
-	}
-	return refs, nil
-}
-
-func (s *Store) Unscreened(ctx context.Context, source string, limit int) ([]catalog.Ref, error) {
-	rows, err := s.db(ctx).CatalogSourceLink.Query().
-		Where(
-			catalogsourcelink.Source(source),
-			catalogsourcelink.Entity(string(catalog.EntityGame)),
-			catalogsourcelink.ScreenedAtIsNil(),
-			catalogsourcelink.MissingAtIsNil(),
-			catalogsourcelink.ExcludedAtIsNil(),
-		).
-		Order(ent.Asc(catalogsourcelink.FieldFailures), ent.Asc(catalogsourcelink.FieldID)).
-		Limit(limit).
-		All(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list unscreened source links: %w", err)
-	}
-	refs := make([]catalog.Ref, len(rows))
-	for i, row := range rows {
-		refs[i] = catalog.Ref{Source: row.Source, Entity: catalog.Entity(row.Entity), ExternalID: row.ExternalID}
-	}
-	return refs, nil
 }
 
 func (s *Store) GameScreening(ctx context.Context, ref catalog.Ref, gameID int) (catalog.Screening, error) {
@@ -455,7 +434,32 @@ func (s *Store) SyncState(ctx context.Context, source string) (catalog.SyncState
 	if err != nil {
 		return catalog.SyncState{}, fmt.Errorf("load sync state: %w", err)
 	}
-	return catalog.SyncState{Cursor: row.Cursor, PulledAt: row.PulledAt, Changes: row.Changes, FailedAt: row.FailedAt, LastError: row.LastError}, nil
+	return catalog.SyncState{
+		Cursor:          row.Cursor,
+		PulledAt:        row.PulledAt,
+		Changes:         row.Changes,
+		SnapshotAt:      row.SnapshotAt,
+		SnapshotChanges: row.SnapshotChanges,
+		FailedAt:        row.FailedAt,
+		LastError:       row.LastError,
+	}, nil
+}
+
+func (s *Store) RecordSnapshot(ctx context.Context, source string, takenAt time.Time, changes int, at time.Time) error {
+	err := s.db(ctx).CatalogSyncCursor.Create().
+		SetSource(source).
+		SetCursor("").
+		SetSnapshotAt(takenAt).
+		SetSnapshotChanges(changes).
+		OnConflict(sql.ConflictColumns(catalogsynccursor.FieldSource)).
+		Update(func(row *ent.CatalogSyncCursorUpsert) {
+			row.SetSnapshotAt(takenAt).SetSnapshotChanges(changes).ClearFailedAt().ClearLastError().SetUpdated(at)
+		}).
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("record catalog snapshot: %w", err)
+	}
+	return nil
 }
 
 func (s *Store) RecordPull(ctx context.Context, source string, changes int, at time.Time) error {

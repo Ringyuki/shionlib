@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -245,39 +246,6 @@ func TestGameScreeningSeesResourcesAndCompositions(t *testing.T) {
 	}
 }
 
-func TestUnscreenedListsOnlyGameLinksStillToScreen(t *testing.T) {
-	ctx := context.Background()
-	db := pgtest.New(t)
-	store := catalogpg.NewStore(db.Ent)
-	link := func(entity catalog.Entity, externalID string, local int, mutate func(*ent.CatalogSourceLinkCreate)) {
-		create := db.Ent.CatalogSourceLink.Create().SetSource(catalog.SourceHikarinagi).SetEntity(string(entity)).SetExternalID(externalID).SetLocalID(local).SetSyncedAt(syncedAt)
-		if mutate != nil {
-			mutate(create)
-		}
-		create.ExecX(ctx)
-	}
-	link(catalog.EntityGame, "1", db.Game(t), func(c *ent.CatalogSourceLinkCreate) { c.SetFailures(2) })
-	link(catalog.EntityGame, "2", db.Game(t), nil)
-	link(catalog.EntityGame, "3", db.Game(t), func(c *ent.CatalogSourceLinkCreate) { c.SetScreenedAt(syncedAt) })
-	link(catalog.EntityGame, "4", db.Game(t), func(c *ent.CatalogSourceLinkCreate) { c.SetMissingAt(syncedAt) })
-	link(catalog.EntityGame, "5", db.Game(t), func(c *ent.CatalogSourceLinkCreate) { c.SetExcludedAt(syncedAt) })
-	link(catalog.EntityDeveloper, "6", 6, nil)
-	link(catalog.EntityGame, "7", db.Game(t), nil)
-	refs, err := store.Unscreened(ctx, catalog.SourceHikarinagi, 10)
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := func(id string) catalog.Ref {
-		return catalog.Ref{Source: catalog.SourceHikarinagi, Entity: catalog.EntityGame, ExternalID: id}
-	}
-	if want := []catalog.Ref{game("2"), game("7"), game("1")}; !slices.Equal(refs, want) {
-		t.Fatalf("unscreened %v, want %v", refs, want)
-	}
-	if refs, err := store.Unscreened(ctx, catalog.SourceHikarinagi, 1); err != nil || len(refs) != 1 {
-		t.Fatalf("limit %v %v", refs, err)
-	}
-}
-
 func TestApplyGameAdoptsExistingRows(t *testing.T) {
 	ctx := context.Background()
 
@@ -460,9 +428,37 @@ func TestApplyDeveloperAndCharacterFillPlaceholders(t *testing.T) {
 	if relation, err := db.Ent.GameDeveloperRelation.Query().Where(gamedeveloperrelation.GameID(gameID)).Only(ctx); err != nil || relation.DeveloperID != developerID {
 		t.Fatalf("developer relation %+v %v", relation, err)
 	}
-	refs, err := store.Stale(ctx, catalog.SourceHikarinagi, syncedAt.Add(time.Minute), 10)
-	if err != nil || len(refs) != 3 {
-		t.Fatalf("all synced links become stale after the interval: %v %v", refs, err)
+}
+
+func TestEveryKindOfRelationIsStored(t *testing.T) {
+	ctx := context.Background()
+	db := pgtest.New(t)
+	store := catalogpg.NewStore(db.Ent)
+	creator := db.User(t)
+	kinds := []string{"SEQUEL", "PREQUEL", "SIDE_STORY", "MAIN_STORY", "FAN_DISC", "MAIN_GAME", "REMAKE", "ORIGINAL", "SAME_SERIES"}
+	var relations []catalog.Relation
+	for i, kind := range kinds {
+		related := catalog.GameRecord{ExternalID: strconv.Itoa(100 + i), TitleJP: kind}
+		if _, _, err := store.ApplyGame(ctx, catalog.SourceHikarinagi, related, creator, syncedAt); err != nil {
+			t.Fatal(err)
+		}
+		relations = append(relations, catalog.Relation{ExternalID: related.ExternalID, Type: kind})
+	}
+	record := catalog.ToGameRecord(catalog.SourceHikarinagi, catalog.GameSnapshot{ExternalID: "1", Title: catalog.Localized{Origin: "本編"}, Relations: relations})
+	id, _, err := store.ApplyGame(ctx, catalog.SourceHikarinagi, record, creator, syncedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := db.Ent.GameRelation.Query().Where(gamerelation.FromGameID(id)).Order(ent.Asc(gamerelation.FieldID)).All(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stored []string
+	for _, row := range rows {
+		stored = append(stored, string(row.Relation))
+	}
+	if !slices.Equal(stored, kinds) {
+		t.Fatalf("stored %v, want %v", stored, kinds)
 	}
 }
 

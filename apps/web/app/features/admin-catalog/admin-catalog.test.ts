@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bangumiState, hitState, numbered, searchStateOf, spanOf, stateOf } from './admin-catalog'
+import { bangumiState, hitState, numbered, searchStateOf, stateOf } from './admin-catalog'
 
 describe('stateOf', () => {
   it('puts a failure before the last pull', () => {
@@ -8,15 +8,6 @@ describe('stateOf', () => {
     expect(stateOf({ incremental: true, pulled_at: pulled, failed_at: pulled })).toBe('failed')
     expect(stateOf({ incremental: true, pulled_at: null, failed_at: null })).toBe('never')
     expect(stateOf({ incremental: false, pulled_at: null, failed_at: pulled })).toBe('manual')
-  })
-})
-
-describe('spanOf', () => {
-  it('names a duration by its largest whole unit', () => {
-    expect(spanOf(7 * 24 * 60 * 60)).toEqual({ unit: 'day', count: 7 })
-    expect(spanOf(36 * 60 * 60)).toEqual({ unit: 'hour', count: 36 })
-    expect(spanOf(90 * 60)).toEqual({ unit: 'minute', count: 90 })
-    expect(spanOf(60 * 60)).toEqual({ unit: 'hour', count: 1 })
   })
 })
 

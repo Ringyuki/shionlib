@@ -25,6 +25,10 @@ type CatalogSyncCursor struct {
 	PulledAt *time.Time `json:"pulled_at,omitempty"`
 	// Changes holds the value of the "changes" field.
 	Changes int `json:"changes,omitempty"`
+	// SnapshotAt holds the value of the "snapshot_at" field.
+	SnapshotAt *time.Time `json:"snapshot_at,omitempty"`
+	// SnapshotChanges holds the value of the "snapshot_changes" field.
+	SnapshotChanges int `json:"snapshot_changes,omitempty"`
 	// FailedAt holds the value of the "failed_at" field.
 	FailedAt *time.Time `json:"failed_at,omitempty"`
 	// LastError holds the value of the "last_error" field.
@@ -41,11 +45,11 @@ func (*CatalogSyncCursor) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case catalogsynccursor.FieldID, catalogsynccursor.FieldChanges:
+		case catalogsynccursor.FieldID, catalogsynccursor.FieldChanges, catalogsynccursor.FieldSnapshotChanges:
 			values[i] = new(sql.NullInt64)
 		case catalogsynccursor.FieldSource, catalogsynccursor.FieldCursor, catalogsynccursor.FieldLastError:
 			values[i] = new(sql.NullString)
-		case catalogsynccursor.FieldPulledAt, catalogsynccursor.FieldFailedAt, catalogsynccursor.FieldCreated, catalogsynccursor.FieldUpdated:
+		case catalogsynccursor.FieldPulledAt, catalogsynccursor.FieldSnapshotAt, catalogsynccursor.FieldFailedAt, catalogsynccursor.FieldCreated, catalogsynccursor.FieldUpdated:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -92,6 +96,19 @@ func (_m *CatalogSyncCursor) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field changes", values[i])
 			} else if value.Valid {
 				_m.Changes = int(value.Int64)
+			}
+		case catalogsynccursor.FieldSnapshotAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field snapshot_at", values[i])
+			} else if value.Valid {
+				_m.SnapshotAt = new(time.Time)
+				*_m.SnapshotAt = value.Time
+			}
+		case catalogsynccursor.FieldSnapshotChanges:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field snapshot_changes", values[i])
+			} else if value.Valid {
+				_m.SnapshotChanges = int(value.Int64)
 			}
 		case catalogsynccursor.FieldFailedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -168,6 +185,14 @@ func (_m *CatalogSyncCursor) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("changes=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Changes))
+	builder.WriteString(", ")
+	if v := _m.SnapshotAt; v != nil {
+		builder.WriteString("snapshot_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("snapshot_changes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SnapshotChanges))
 	builder.WriteString(", ")
 	if v := _m.FailedAt; v != nil {
 		builder.WriteString("failed_at=")

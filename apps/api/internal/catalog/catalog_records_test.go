@@ -57,11 +57,13 @@ func TestToGameRecordMapsCreditsMediaAndIdentifiers(t *testing.T) {
 			{ExternalID: "7", Name: "无角色"},
 		},
 		Characters: []catalog.CharacterCredit{
-			{ExternalID: "9", Name: "稟", Role: "SUPPORTING", Actors: []string{"甲", "乙"}},
-			{ExternalID: "10", Name: "客", Role: "GUEST"},
+			{ExternalID: "9", Name: "稟", Role: catalog.CastSupporting, Actors: []string{"甲", "乙"}},
+			{ExternalID: "10", Name: "客", Role: catalog.CastCameo},
 			{ExternalID: "11", Name: "謎", Role: "UNKNOWN"},
+			{ExternalID: "12", Name: "主", Role: catalog.CastProtagonist},
+			{ExternalID: "13", Name: "姫", Role: catalog.CastMain},
 		},
-		Relations: []catalog.Relation{{ExternalID: "2", Type: "sequel"}, {ExternalID: "3", Type: "FAN_DISC"}},
+		Relations: []catalog.Relation{{ExternalID: "2", Type: "sequel"}, {ExternalID: "3", Type: "FAN_DISC"}, {ExternalID: "4", Type: "SETTING_BOOK"}},
 		External:  catalog.ExternalIDs{VNDB: new("4242"), Bangumi: new(" 1234 ")},
 	}
 	record := catalog.ToGameRecord(catalog.SourceHikarinagi, snapshot)
@@ -97,12 +99,32 @@ func TestToGameRecordMapsCreditsMediaAndIdentifiers(t *testing.T) {
 	if *record.Developers[0].HikarinagiID != 5 {
 		t.Fatalf("developer hikarinagi id %+v", record.Developers[0])
 	}
-	roles := []string{record.Characters[0].Role, record.Characters[1].Role, record.Characters[2].Role}
-	if !slices.Equal(roles, []string{"side", "appears", "side"}) || *record.Characters[0].Actor != "甲, 乙" || record.Characters[1].Actor != nil {
+	var roles []string
+	for _, character := range record.Characters {
+		roles = append(roles, character.Role)
+	}
+	if !slices.Equal(roles, []string{"side", "appears", "side", "main", "primary"}) || *record.Characters[0].Actor != "甲, 乙" || record.Characters[1].Actor != nil {
 		t.Fatalf("characters %+v", record.Characters)
 	}
-	if len(record.Relations) != 1 || record.Relations[0].Type != "SEQUEL" {
+	if want := []catalog.RelationLink{{ExternalID: "2", Type: "SEQUEL"}, {ExternalID: "3", Type: "FAN_DISC"}}; !slices.Equal(record.Relations, want) {
 		t.Fatalf("relations %+v", record.Relations)
+	}
+}
+
+func TestRevisionsFollowTheContentOfARecord(t *testing.T) {
+	game := catalog.GameSnapshot{ExternalID: "77", Title: catalog.Localized{Origin: "原題"}, Aliases: []string{"a"}}
+	first := catalog.ToGameRecord(catalog.SourceHikarinagi, game)
+	if len(first.Revision) != 64 || first.Revision != catalog.ToGameRecord(catalog.SourceHikarinagi, game).Revision {
+		t.Fatalf("the same content has one revision: %q", first.Revision)
+	}
+	game.Aliases = []string{"a", "b"}
+	if changed := catalog.ToGameRecord(catalog.SourceHikarinagi, game); changed.Revision == first.Revision {
+		t.Fatal("changed content has another revision")
+	}
+	developer := catalog.ToDeveloperRecord(catalog.SourceHikarinagi, catalog.DeveloperSnapshot{ExternalID: "5", Name: "枕"})
+	character := catalog.ToCharacterRecord(catalog.SourceHikarinagi, catalog.CharacterSnapshot{ExternalID: "9", Name: catalog.Localized{Origin: "稟"}})
+	if len(developer.Revision) != 64 || len(character.Revision) != 64 {
+		t.Fatalf("revisions %q %q", developer.Revision, character.Revision)
 	}
 }
 

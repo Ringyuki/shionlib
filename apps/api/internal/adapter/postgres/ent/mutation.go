@@ -18561,22 +18561,25 @@ func (m *CatalogSourceLinkMutation) ResetEdge(name string) error {
 // CatalogSyncCursorMutation represents an operation that mutates the CatalogSyncCursor nodes in the graph.
 type CatalogSyncCursorMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int
-	source        *string
-	cursor        *string
-	pulled_at     *time.Time
-	changes       *int
-	addchanges    *int
-	failed_at     *time.Time
-	last_error    *string
-	created       *time.Time
-	updated       *time.Time
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*CatalogSyncCursor, error)
-	predicates    []predicate.CatalogSyncCursor
+	op                  Op
+	typ                 string
+	id                  *int
+	source              *string
+	cursor              *string
+	pulled_at           *time.Time
+	changes             *int
+	addchanges          *int
+	snapshot_at         *time.Time
+	snapshot_changes    *int
+	addsnapshot_changes *int
+	failed_at           *time.Time
+	last_error          *string
+	created             *time.Time
+	updated             *time.Time
+	clearedFields       map[string]struct{}
+	done                bool
+	oldValue            func(context.Context) (*CatalogSyncCursor, error)
+	predicates          []predicate.CatalogSyncCursor
 }
 
 var _ ent.Mutation = (*CatalogSyncCursorMutation)(nil)
@@ -18860,6 +18863,111 @@ func (m *CatalogSyncCursorMutation) ResetChanges() {
 	m.addchanges = nil
 }
 
+// SetSnapshotAt sets the "snapshot_at" field.
+func (m *CatalogSyncCursorMutation) SetSnapshotAt(t time.Time) {
+	m.snapshot_at = &t
+}
+
+// SnapshotAt returns the value of the "snapshot_at" field in the mutation.
+func (m *CatalogSyncCursorMutation) SnapshotAt() (r time.Time, exists bool) {
+	v := m.snapshot_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapshotAt returns the old "snapshot_at" field's value of the CatalogSyncCursor entity.
+// If the CatalogSyncCursor object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogSyncCursorMutation) OldSnapshotAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapshotAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapshotAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapshotAt: %w", err)
+	}
+	return oldValue.SnapshotAt, nil
+}
+
+// ClearSnapshotAt clears the value of the "snapshot_at" field.
+func (m *CatalogSyncCursorMutation) ClearSnapshotAt() {
+	m.snapshot_at = nil
+	m.clearedFields[catalogsynccursor.FieldSnapshotAt] = struct{}{}
+}
+
+// SnapshotAtCleared returns if the "snapshot_at" field was cleared in this mutation.
+func (m *CatalogSyncCursorMutation) SnapshotAtCleared() bool {
+	_, ok := m.clearedFields[catalogsynccursor.FieldSnapshotAt]
+	return ok
+}
+
+// ResetSnapshotAt resets all changes to the "snapshot_at" field.
+func (m *CatalogSyncCursorMutation) ResetSnapshotAt() {
+	m.snapshot_at = nil
+	delete(m.clearedFields, catalogsynccursor.FieldSnapshotAt)
+}
+
+// SetSnapshotChanges sets the "snapshot_changes" field.
+func (m *CatalogSyncCursorMutation) SetSnapshotChanges(i int) {
+	m.snapshot_changes = &i
+	m.addsnapshot_changes = nil
+}
+
+// SnapshotChanges returns the value of the "snapshot_changes" field in the mutation.
+func (m *CatalogSyncCursorMutation) SnapshotChanges() (r int, exists bool) {
+	v := m.snapshot_changes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapshotChanges returns the old "snapshot_changes" field's value of the CatalogSyncCursor entity.
+// If the CatalogSyncCursor object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CatalogSyncCursorMutation) OldSnapshotChanges(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapshotChanges is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapshotChanges requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapshotChanges: %w", err)
+	}
+	return oldValue.SnapshotChanges, nil
+}
+
+// AddSnapshotChanges adds i to the "snapshot_changes" field.
+func (m *CatalogSyncCursorMutation) AddSnapshotChanges(i int) {
+	if m.addsnapshot_changes != nil {
+		*m.addsnapshot_changes += i
+	} else {
+		m.addsnapshot_changes = &i
+	}
+}
+
+// AddedSnapshotChanges returns the value that was added to the "snapshot_changes" field in this mutation.
+func (m *CatalogSyncCursorMutation) AddedSnapshotChanges() (r int, exists bool) {
+	v := m.addsnapshot_changes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSnapshotChanges resets all changes to the "snapshot_changes" field.
+func (m *CatalogSyncCursorMutation) ResetSnapshotChanges() {
+	m.snapshot_changes = nil
+	m.addsnapshot_changes = nil
+}
+
 // SetFailedAt sets the "failed_at" field.
 func (m *CatalogSyncCursorMutation) SetFailedAt(t time.Time) {
 	m.failed_at = &t
@@ -19064,7 +19172,7 @@ func (m *CatalogSyncCursorMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CatalogSyncCursorMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 10)
 	if m.source != nil {
 		fields = append(fields, catalogsynccursor.FieldSource)
 	}
@@ -19076,6 +19184,12 @@ func (m *CatalogSyncCursorMutation) Fields() []string {
 	}
 	if m.changes != nil {
 		fields = append(fields, catalogsynccursor.FieldChanges)
+	}
+	if m.snapshot_at != nil {
+		fields = append(fields, catalogsynccursor.FieldSnapshotAt)
+	}
+	if m.snapshot_changes != nil {
+		fields = append(fields, catalogsynccursor.FieldSnapshotChanges)
 	}
 	if m.failed_at != nil {
 		fields = append(fields, catalogsynccursor.FieldFailedAt)
@@ -19105,6 +19219,10 @@ func (m *CatalogSyncCursorMutation) Field(name string) (ent.Value, bool) {
 		return m.PulledAt()
 	case catalogsynccursor.FieldChanges:
 		return m.Changes()
+	case catalogsynccursor.FieldSnapshotAt:
+		return m.SnapshotAt()
+	case catalogsynccursor.FieldSnapshotChanges:
+		return m.SnapshotChanges()
 	case catalogsynccursor.FieldFailedAt:
 		return m.FailedAt()
 	case catalogsynccursor.FieldLastError:
@@ -19130,6 +19248,10 @@ func (m *CatalogSyncCursorMutation) OldField(ctx context.Context, name string) (
 		return m.OldPulledAt(ctx)
 	case catalogsynccursor.FieldChanges:
 		return m.OldChanges(ctx)
+	case catalogsynccursor.FieldSnapshotAt:
+		return m.OldSnapshotAt(ctx)
+	case catalogsynccursor.FieldSnapshotChanges:
+		return m.OldSnapshotChanges(ctx)
 	case catalogsynccursor.FieldFailedAt:
 		return m.OldFailedAt(ctx)
 	case catalogsynccursor.FieldLastError:
@@ -19175,6 +19297,20 @@ func (m *CatalogSyncCursorMutation) SetField(name string, value ent.Value) error
 		}
 		m.SetChanges(v)
 		return nil
+	case catalogsynccursor.FieldSnapshotAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapshotAt(v)
+		return nil
+	case catalogsynccursor.FieldSnapshotChanges:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapshotChanges(v)
+		return nil
 	case catalogsynccursor.FieldFailedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -19214,6 +19350,9 @@ func (m *CatalogSyncCursorMutation) AddedFields() []string {
 	if m.addchanges != nil {
 		fields = append(fields, catalogsynccursor.FieldChanges)
 	}
+	if m.addsnapshot_changes != nil {
+		fields = append(fields, catalogsynccursor.FieldSnapshotChanges)
+	}
 	return fields
 }
 
@@ -19224,6 +19363,8 @@ func (m *CatalogSyncCursorMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case catalogsynccursor.FieldChanges:
 		return m.AddedChanges()
+	case catalogsynccursor.FieldSnapshotChanges:
+		return m.AddedSnapshotChanges()
 	}
 	return nil, false
 }
@@ -19240,6 +19381,13 @@ func (m *CatalogSyncCursorMutation) AddField(name string, value ent.Value) error
 		}
 		m.AddChanges(v)
 		return nil
+	case catalogsynccursor.FieldSnapshotChanges:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSnapshotChanges(v)
+		return nil
 	}
 	return fmt.Errorf("unknown CatalogSyncCursor numeric field %s", name)
 }
@@ -19250,6 +19398,9 @@ func (m *CatalogSyncCursorMutation) ClearedFields() []string {
 	var fields []string
 	if m.FieldCleared(catalogsynccursor.FieldPulledAt) {
 		fields = append(fields, catalogsynccursor.FieldPulledAt)
+	}
+	if m.FieldCleared(catalogsynccursor.FieldSnapshotAt) {
+		fields = append(fields, catalogsynccursor.FieldSnapshotAt)
 	}
 	if m.FieldCleared(catalogsynccursor.FieldFailedAt) {
 		fields = append(fields, catalogsynccursor.FieldFailedAt)
@@ -19273,6 +19424,9 @@ func (m *CatalogSyncCursorMutation) ClearField(name string) error {
 	switch name {
 	case catalogsynccursor.FieldPulledAt:
 		m.ClearPulledAt()
+		return nil
+	case catalogsynccursor.FieldSnapshotAt:
+		m.ClearSnapshotAt()
 		return nil
 	case catalogsynccursor.FieldFailedAt:
 		m.ClearFailedAt()
@@ -19299,6 +19453,12 @@ func (m *CatalogSyncCursorMutation) ResetField(name string) error {
 		return nil
 	case catalogsynccursor.FieldChanges:
 		m.ResetChanges()
+		return nil
+	case catalogsynccursor.FieldSnapshotAt:
+		m.ResetSnapshotAt()
+		return nil
+	case catalogsynccursor.FieldSnapshotChanges:
+		m.ResetSnapshotChanges()
 		return nil
 	case catalogsynccursor.FieldFailedAt:
 		m.ResetFailedAt()

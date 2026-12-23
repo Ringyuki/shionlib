@@ -558,16 +558,20 @@ func init() {
 	catalogsynccursorDescChanges := catalogsynccursorFields[4].Descriptor()
 	// catalogsynccursor.DefaultChanges holds the default value on creation for the changes field.
 	catalogsynccursor.DefaultChanges = catalogsynccursorDescChanges.Default.(int)
+	// catalogsynccursorDescSnapshotChanges is the schema descriptor for snapshot_changes field.
+	catalogsynccursorDescSnapshotChanges := catalogsynccursorFields[6].Descriptor()
+	// catalogsynccursor.DefaultSnapshotChanges holds the default value on creation for the snapshot_changes field.
+	catalogsynccursor.DefaultSnapshotChanges = catalogsynccursorDescSnapshotChanges.Default.(int)
 	// catalogsynccursorDescLastError is the schema descriptor for last_error field.
-	catalogsynccursorDescLastError := catalogsynccursorFields[6].Descriptor()
+	catalogsynccursorDescLastError := catalogsynccursorFields[8].Descriptor()
 	// catalogsynccursor.LastErrorValidator is a validator for the "last_error" field. It is called by the builders before save.
 	catalogsynccursor.LastErrorValidator = catalogsynccursorDescLastError.Validators[0].(func(string) error)
 	// catalogsynccursorDescCreated is the schema descriptor for created field.
-	catalogsynccursorDescCreated := catalogsynccursorFields[7].Descriptor()
+	catalogsynccursorDescCreated := catalogsynccursorFields[9].Descriptor()
 	// catalogsynccursor.DefaultCreated holds the default value on creation for the created field.
 	catalogsynccursor.DefaultCreated = catalogsynccursorDescCreated.Default.(func() time.Time)
 	// catalogsynccursorDescUpdated is the schema descriptor for updated field.
-	catalogsynccursorDescUpdated := catalogsynccursorFields[8].Descriptor()
+	catalogsynccursorDescUpdated := catalogsynccursorFields[10].Descriptor()
 	// catalogsynccursor.DefaultUpdated holds the default value on creation for the updated field.
 	catalogsynccursor.DefaultUpdated = catalogsynccursorDescUpdated.Default.(func() time.Time)
 	// catalogsynccursor.UpdateDefaultUpdated holds the default value on update for the updated field.
