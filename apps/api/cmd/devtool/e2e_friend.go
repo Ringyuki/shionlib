@@ -21,7 +21,7 @@ var e2eFriendLinks = []e2eFriendLink{
 	{"UUZ导航 | ACG导航站", "https://www.uuznav.com/", "https://www.uuznav.com/favicon.ico", "简约美观实用的导航网站"},
 	{"Singureo", "https://www.singureo.com/", "https://www.singureo.com/favicon.ico", "以用户的体验为主"},
 	{"TouchGal", "https://www.touchgal.ink", "https://cloud.touchgaloss.com/2024/06/8b9411844520240614204452.webp", "一站式 Galgame 文化社区"},
-	{"SakuGAL", "https://sakugal.com", "https://sakugal.com/favicon.ico", "免费galgame资源分享"},
+	{"SakuGAL", "https://game.sakugal.org", "https://game.sakugal.org/favicon.ico", "免费galgame资源分享"},
 }
 
 func (s *e2eSeeder) seedFriendLinks(ctx context.Context, tx *ent.Client) error {

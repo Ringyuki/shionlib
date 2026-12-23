@@ -74,7 +74,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'sakugal.com',
+        hostname: 'game.sakugal.org',
       },
       {
         protocol: 'https',

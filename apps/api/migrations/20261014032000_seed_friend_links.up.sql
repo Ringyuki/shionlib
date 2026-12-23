@@ -5,4 +5,4 @@ INSERT INTO friend_links (name, url, logo, description, visible, position, creat
 ('UUZ导航 | ACG导航站', 'https://www.uuznav.com/', 'https://www.uuznav.com/favicon.ico', '一个简约美观实用的导航网站，这里收录着超100个优秀优质的网站！', true, 4, now(), now()),
 ('Singureo', 'https://www.singureo.com/', 'https://www.singureo.com/favicon.ico', '本站自2025年1月25日正式上线以来,始终以简洁美观人性化的理念运营,以用户的体验为主,希望能够给广大用户带来优质的体验', true, 5, now(), now()),
 ('TouchGal', 'https://www.touchgal.ink', 'https://cloud.touchgaloss.com/2024/06/8b9411844520240614204452.webp', 'TouchGal 是一个一站式 Galgame 文化社区。提供Galgame 论坛、Galgame 下载等服务。承诺永久免费, 高质量。为Galgame 爱好者提供一片净土！', true, 6, now(), now()),
-('SakuGAL', 'https://sakugal.com', 'https://sakugal.com/favicon.ico', '免费galgame资源分享-珍惜每一段恋之故事', true, 7, now(), now());
+('SakuGAL', 'https://game.sakugal.org', 'https://game.sakugal.org/favicon.ico', '免费galgame资源分享-珍惜每一段恋之故事', true, 7, now(), now());
