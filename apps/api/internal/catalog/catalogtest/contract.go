@@ -2,7 +2,6 @@ package catalogtest
 
 import (
 	"context"
-	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -94,9 +93,17 @@ func StoreContract(t *testing.T, newEnv func(t *testing.T) Env) {
 			t.Fatal(err)
 		}
 		links, err := env.Store.Links(ctx, contractSource, catalog.EntityGame, []string{"11", "12", "13", "14"})
-		want := map[string]catalog.SourceLink{"11": {LocalID: first}, "12": {LocalID: second, Excluded: true}, "14": {LocalID: gone, Missing: true}}
-		if err != nil || !maps.Equal(links, want) {
-			t.Fatalf("links %v %v, want %v", links, err, want)
+		if err != nil || len(links) != 3 {
+			t.Fatalf("links %v %v", links, err)
+		}
+		if link := links["11"]; link.LocalID != first || link.Excluded || link.Revision != "" || link.SyncedAt == nil || !link.SyncedAt.Equal(at) || link.MissingAt != nil {
+			t.Fatalf("a kept entry %+v", link)
+		}
+		if link := links["12"]; link.LocalID != second || !link.Excluded {
+			t.Fatalf("an excluded entry %+v", link)
+		}
+		if link := links["14"]; link.LocalID != gone || link.MissingAt == nil || !link.MissingAt.Equal(at) {
+			t.Fatalf("a missing entry %+v", link)
 		}
 		if links, err := env.Store.Links(ctx, contractSource, catalog.EntityDeveloper, []string{"11"}); err != nil || len(links) != 0 {
 			t.Fatalf("links are scoped to the entity: %v %v", links, err)
@@ -106,40 +113,77 @@ func StoreContract(t *testing.T, newEnv func(t *testing.T) Env) {
 		}
 	})
 
-	t.Run("stale returns unsynced then oldest links and skips missing ones", func(t *testing.T) {
+	t.Run("links keep the revision that was applied until a related game is not here", func(t *testing.T) {
 		env := newEnv(t)
 		creator := env.CreatorID(t)
-		if _, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord("1", nil, nil), creator, at); err != nil {
+		revisionOf := func(externalID string) string {
+			t.Helper()
+			links, err := env.Store.Links(ctx, contractSource, catalog.EntityGame, []string{externalID})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return links[externalID].Revision
+		}
+		sequel := GameRecord("42", nil, nil)
+		sequel.Revision = "second"
+		if _, _, err := env.Store.ApplyGame(ctx, contractSource, sequel, creator, at); err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord("2", []string{"50"}, nil), creator, at.Add(time.Hour)); err != nil {
+		if revision := revisionOf("42"); revision != "second" {
+			t.Fatalf("revision %q", revision)
+		}
+		sequel.Revision, sequel.Relations = "third", []catalog.RelationLink{{ExternalID: "41", Type: "PREQUEL"}}
+		if _, _, err := env.Store.ApplyGame(ctx, contractSource, sequel, creator, at); err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord("3", nil, nil), creator, at.Add(3*time.Hour)); err != nil {
+		if revision := revisionOf("42"); revision != "" {
+			t.Fatalf("a game whose prequel is not here is not settled: %q", revision)
+		}
+		if _, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord("41", nil, nil), creator, at); err != nil {
 			t.Fatal(err)
 		}
-		refs, err := env.Store.Stale(ctx, contractSource, at.Add(2*time.Hour), 10)
+		if _, _, err := env.Store.ApplyGame(ctx, contractSource, sequel, creator, at); err != nil {
+			t.Fatal(err)
+		}
+		if revision := revisionOf("42"); revision != "third" {
+			t.Fatalf("revision after the prequel arrived %q", revision)
+		}
+		if _, err := env.Store.ApplyDeveloper(ctx, contractSource, catalog.DeveloperRecord{ExternalID: "43", Name: "Studio", Revision: "studio"}, at); err != nil {
+			t.Fatal(err)
+		}
+		if links, err := env.Store.Links(ctx, contractSource, catalog.EntityDeveloper, []string{"43"}); err != nil || links["43"].Revision != "studio" {
+			t.Fatalf("developer link %+v %v", links, err)
+		}
+	})
+
+	t.Run("linked before lists the live entries of one type not synced since", func(t *testing.T) {
+		env := newEnv(t)
+		creator := env.CreatorID(t)
+		for externalID, synced := range map[string]time.Time{"1": at, "2": at, "3": at.Add(3 * time.Hour), "4": at} {
+			if _, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord(externalID, []string{"50"}, nil), creator, synced); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := env.Store.MarkMissing(ctx, ref(catalog.EntityGame, "2"), true, at); err != nil {
+			t.Fatal(err)
+		}
+		excluded, _, err := env.Store.LocalID(ctx, ref(catalog.EntityGame, "4"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []catalog.Ref{ref(catalog.EntityDeveloper, "50"), ref(catalog.EntityGame, "1"), ref(catalog.EntityGame, "2")}
-		if !slices.Equal(refs, want) {
-			t.Fatalf("stale %v, want %v", refs, want)
-		}
-		limited, err := env.Store.Stale(ctx, contractSource, at.Add(2*time.Hour), 2)
-		if err != nil || !slices.Equal(limited, want[:2]) {
-			t.Fatalf("limited stale %v %v", limited, err)
-		}
-		if err := env.Store.MarkMissing(ctx, ref(catalog.EntityGame, "1"), true, at); err != nil {
+		if err := env.Store.Exclude(ctx, catalog.EntityGame, excluded, catalog.Exclusion{}, at); err != nil {
 			t.Fatal(err)
 		}
-		refs, err = env.Store.Stale(ctx, contractSource, at.Add(2*time.Hour), 10)
-		if err != nil || !slices.Equal(refs, []catalog.Ref{ref(catalog.EntityDeveloper, "50"), ref(catalog.EntityGame, "2")}) {
-			t.Fatalf("missing links must not be refreshed: %v %v", refs, err)
+		games, err := env.Store.LinkedBefore(ctx, contractSource, catalog.EntityGame, at.Add(time.Hour))
+		if err != nil || !slices.Equal(games, []string{"1"}) {
+			t.Fatalf("missing, excluded and newer games are left out: %v %v", games, err)
 		}
-		other, err := env.Store.Stale(ctx, "elsewhere", at.Add(24*time.Hour), 10)
-		if err != nil || len(other) != 0 {
-			t.Fatalf("stale is scoped to its source: %v %v", other, err)
+		developers, err := env.Store.LinkedBefore(ctx, contractSource, catalog.EntityDeveloper, at.Add(-time.Hour))
+		if err != nil || !slices.Equal(developers, []string{"50"}) {
+			t.Fatalf("an entry never synced is listed: %v %v", developers, err)
+		}
+		if other, err := env.Store.LinkedBefore(ctx, "elsewhere", catalog.EntityGame, at.Add(time.Hour)); err != nil || len(other) != 0 {
+			t.Fatalf("scoped to its source: %v %v", other, err)
 		}
 	})
 
@@ -158,28 +202,18 @@ func StoreContract(t *testing.T, newEnv func(t *testing.T) Env) {
 		if _, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord("5", nil, nil), creator, at.Add(time.Minute)); err != nil {
 			t.Fatal(err)
 		}
-		refs, err := env.Store.Stale(ctx, contractSource, at.Add(time.Hour), 10)
-		if err != nil || !slices.Equal(refs, []catalog.Ref{ref(catalog.EntityGame, "5")}) {
-			t.Fatalf("resynced link should be refreshable again: %v %v", refs, err)
+		linked, err := env.Store.LinkedBefore(ctx, contractSource, catalog.EntityGame, at.Add(time.Hour))
+		if err != nil || !slices.Equal(linked, []string{"5"}) {
+			t.Fatalf("a resynced entry is live again: %v %v", linked, err)
 		}
 	})
 
-	t.Run("games are screened once and listed until they are", func(t *testing.T) {
+	t.Run("games are screened once", func(t *testing.T) {
 		env := newEnv(t)
 		creator := env.CreatorID(t)
 		first, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord("31", []string{"803"}, nil), creator, at)
 		if err != nil {
 			t.Fatal(err)
-		}
-		if _, _, err := env.Store.ApplyGame(ctx, contractSource, GameRecord("32", nil, nil), creator, at); err != nil {
-			t.Fatal(err)
-		}
-		refs, err := env.Store.Unscreened(ctx, contractSource, 10)
-		if err != nil || !slices.Equal(refs, []catalog.Ref{ref(catalog.EntityGame, "31"), ref(catalog.EntityGame, "32")}) {
-			t.Fatalf("only unscreened games are listed: %v %v", refs, err)
-		}
-		if limited, err := env.Store.Unscreened(ctx, contractSource, 1); err != nil || len(limited) != 1 {
-			t.Fatalf("limit %v %v", limited, err)
 		}
 		if screening, err := env.Store.GameScreening(ctx, ref(catalog.EntityGame, "31"), first); err != nil || screening.Screened {
 			t.Fatalf("before screening %+v %v", screening, err)
@@ -195,15 +229,6 @@ func StoreContract(t *testing.T, newEnv func(t *testing.T) Env) {
 		}
 		if screening, err := env.Store.GameScreening(ctx, ref(catalog.EntityGame, "31"), first); err != nil || !screening.Screened {
 			t.Fatalf("a resync keeps the screening %+v %v", screening, err)
-		}
-		if err := env.Store.MarkMissing(ctx, ref(catalog.EntityGame, "32"), false, at); err != nil {
-			t.Fatal(err)
-		}
-		if refs, err := env.Store.Unscreened(ctx, contractSource, 10); err != nil || len(refs) != 0 {
-			t.Fatalf("screened and missing games are not listed: %v %v", refs, err)
-		}
-		if other, err := env.Store.Unscreened(ctx, "elsewhere", 10); err != nil || len(other) != 0 {
-			t.Fatalf("other sources %v %v", other, err)
 		}
 	})
 
@@ -225,10 +250,6 @@ func StoreContract(t *testing.T, newEnv func(t *testing.T) Env) {
 		}
 		if excluded, err := env.Store.Excluded(ctx, ref(catalog.EntityGame, "7")); err != nil || excluded {
 			t.Fatalf("other entries stay included: %v %v", excluded, err)
-		}
-		refs, err := env.Store.Stale(ctx, contractSource, at.Add(time.Hour), 10)
-		if err != nil || !slices.Equal(refs, []catalog.Ref{ref(catalog.EntityGame, "7")}) {
-			t.Fatalf("excluded entries are not refreshed: %v %v", refs, err)
 		}
 		if err := env.Store.Include(ctx, ref(catalog.EntityGame, "6")); err != nil {
 			t.Fatal(err)
@@ -365,6 +386,22 @@ func StoreContract(t *testing.T, newEnv func(t *testing.T) Env) {
 		state, err = env.Store.SyncState(ctx, contractSource)
 		if err != nil || state.Cursor != "42" || state.Changes != 14 || state.PulledAt == nil || state.FailedAt == nil || *state.LastError != "timeout" {
 			t.Fatalf("a later failure keeps the last pull: %+v %v", state, err)
+		}
+		if err := env.Store.RecordSnapshot(ctx, contractSource, at.Add(-time.Hour), 3, at.Add(2*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		if err := env.Store.RecordPull(ctx, contractSource, 1, at.Add(3*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		state, err = env.Store.SyncState(ctx, contractSource)
+		if err != nil || state.Cursor != "42" || state.Changes != 1 || state.SnapshotAt == nil || !state.SnapshotAt.Equal(at.Add(-time.Hour)) || state.SnapshotChanges != 3 || state.FailedAt != nil {
+			t.Fatalf("a snapshot is kept beside the pulls: %+v %v", state, err)
+		}
+		if err := env.Store.RecordSnapshot(ctx, "elsewhere", at, 5, at); err != nil {
+			t.Fatal(err)
+		}
+		if state, err = env.Store.SyncState(ctx, "elsewhere"); err != nil || state.Cursor != "" || state.SnapshotChanges != 5 {
+			t.Fatalf("a snapshot before any pull: %+v %v", state, err)
 		}
 	})
 }

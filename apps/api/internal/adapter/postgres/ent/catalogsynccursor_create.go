@@ -62,6 +62,34 @@ func (_c *CatalogSyncCursorCreate) SetNillableChanges(v *int) *CatalogSyncCursor
 	return _c
 }
 
+// SetSnapshotAt sets the "snapshot_at" field.
+func (_c *CatalogSyncCursorCreate) SetSnapshotAt(v time.Time) *CatalogSyncCursorCreate {
+	_c.mutation.SetSnapshotAt(v)
+	return _c
+}
+
+// SetNillableSnapshotAt sets the "snapshot_at" field if the given value is not nil.
+func (_c *CatalogSyncCursorCreate) SetNillableSnapshotAt(v *time.Time) *CatalogSyncCursorCreate {
+	if v != nil {
+		_c.SetSnapshotAt(*v)
+	}
+	return _c
+}
+
+// SetSnapshotChanges sets the "snapshot_changes" field.
+func (_c *CatalogSyncCursorCreate) SetSnapshotChanges(v int) *CatalogSyncCursorCreate {
+	_c.mutation.SetSnapshotChanges(v)
+	return _c
+}
+
+// SetNillableSnapshotChanges sets the "snapshot_changes" field if the given value is not nil.
+func (_c *CatalogSyncCursorCreate) SetNillableSnapshotChanges(v *int) *CatalogSyncCursorCreate {
+	if v != nil {
+		_c.SetSnapshotChanges(*v)
+	}
+	return _c
+}
+
 // SetFailedAt sets the "failed_at" field.
 func (_c *CatalogSyncCursorCreate) SetFailedAt(v time.Time) *CatalogSyncCursorCreate {
 	_c.mutation.SetFailedAt(v)
@@ -163,6 +191,10 @@ func (_c *CatalogSyncCursorCreate) defaults() {
 		v := catalogsynccursor.DefaultChanges
 		_c.mutation.SetChanges(v)
 	}
+	if _, ok := _c.mutation.SnapshotChanges(); !ok {
+		v := catalogsynccursor.DefaultSnapshotChanges
+		_c.mutation.SetSnapshotChanges(v)
+	}
 	if _, ok := _c.mutation.Created(); !ok {
 		v := catalogsynccursor.DefaultCreated()
 		_c.mutation.SetCreated(v)
@@ -193,6 +225,9 @@ func (_c *CatalogSyncCursorCreate) check() error {
 	}
 	if _, ok := _c.mutation.Changes(); !ok {
 		return &ValidationError{Name: "changes", err: errors.New(`ent: missing required field "CatalogSyncCursor.changes"`)}
+	}
+	if _, ok := _c.mutation.SnapshotChanges(); !ok {
+		return &ValidationError{Name: "snapshot_changes", err: errors.New(`ent: missing required field "CatalogSyncCursor.snapshot_changes"`)}
 	}
 	if v, ok := _c.mutation.LastError(); ok {
 		if err := catalogsynccursor.LastErrorValidator(v); err != nil {
@@ -250,6 +285,14 @@ func (_c *CatalogSyncCursorCreate) createSpec() (*CatalogSyncCursor, *sqlgraph.C
 	if value, ok := _c.mutation.Changes(); ok {
 		_spec.SetField(catalogsynccursor.FieldChanges, field.TypeInt, value)
 		_node.Changes = value
+	}
+	if value, ok := _c.mutation.SnapshotAt(); ok {
+		_spec.SetField(catalogsynccursor.FieldSnapshotAt, field.TypeTime, value)
+		_node.SnapshotAt = &value
+	}
+	if value, ok := _c.mutation.SnapshotChanges(); ok {
+		_spec.SetField(catalogsynccursor.FieldSnapshotChanges, field.TypeInt, value)
+		_node.SnapshotChanges = value
 	}
 	if value, ok := _c.mutation.FailedAt(); ok {
 		_spec.SetField(catalogsynccursor.FieldFailedAt, field.TypeTime, value)
@@ -376,6 +419,42 @@ func (u *CatalogSyncCursorUpsert) UpdateChanges() *CatalogSyncCursorUpsert {
 // AddChanges adds v to the "changes" field.
 func (u *CatalogSyncCursorUpsert) AddChanges(v int) *CatalogSyncCursorUpsert {
 	u.Add(catalogsynccursor.FieldChanges, v)
+	return u
+}
+
+// SetSnapshotAt sets the "snapshot_at" field.
+func (u *CatalogSyncCursorUpsert) SetSnapshotAt(v time.Time) *CatalogSyncCursorUpsert {
+	u.Set(catalogsynccursor.FieldSnapshotAt, v)
+	return u
+}
+
+// UpdateSnapshotAt sets the "snapshot_at" field to the value that was provided on create.
+func (u *CatalogSyncCursorUpsert) UpdateSnapshotAt() *CatalogSyncCursorUpsert {
+	u.SetExcluded(catalogsynccursor.FieldSnapshotAt)
+	return u
+}
+
+// ClearSnapshotAt clears the value of the "snapshot_at" field.
+func (u *CatalogSyncCursorUpsert) ClearSnapshotAt() *CatalogSyncCursorUpsert {
+	u.SetNull(catalogsynccursor.FieldSnapshotAt)
+	return u
+}
+
+// SetSnapshotChanges sets the "snapshot_changes" field.
+func (u *CatalogSyncCursorUpsert) SetSnapshotChanges(v int) *CatalogSyncCursorUpsert {
+	u.Set(catalogsynccursor.FieldSnapshotChanges, v)
+	return u
+}
+
+// UpdateSnapshotChanges sets the "snapshot_changes" field to the value that was provided on create.
+func (u *CatalogSyncCursorUpsert) UpdateSnapshotChanges() *CatalogSyncCursorUpsert {
+	u.SetExcluded(catalogsynccursor.FieldSnapshotChanges)
+	return u
+}
+
+// AddSnapshotChanges adds v to the "snapshot_changes" field.
+func (u *CatalogSyncCursorUpsert) AddSnapshotChanges(v int) *CatalogSyncCursorUpsert {
+	u.Add(catalogsynccursor.FieldSnapshotChanges, v)
 	return u
 }
 
@@ -545,6 +624,48 @@ func (u *CatalogSyncCursorUpsertOne) AddChanges(v int) *CatalogSyncCursorUpsertO
 func (u *CatalogSyncCursorUpsertOne) UpdateChanges() *CatalogSyncCursorUpsertOne {
 	return u.Update(func(s *CatalogSyncCursorUpsert) {
 		s.UpdateChanges()
+	})
+}
+
+// SetSnapshotAt sets the "snapshot_at" field.
+func (u *CatalogSyncCursorUpsertOne) SetSnapshotAt(v time.Time) *CatalogSyncCursorUpsertOne {
+	return u.Update(func(s *CatalogSyncCursorUpsert) {
+		s.SetSnapshotAt(v)
+	})
+}
+
+// UpdateSnapshotAt sets the "snapshot_at" field to the value that was provided on create.
+func (u *CatalogSyncCursorUpsertOne) UpdateSnapshotAt() *CatalogSyncCursorUpsertOne {
+	return u.Update(func(s *CatalogSyncCursorUpsert) {
+		s.UpdateSnapshotAt()
+	})
+}
+
+// ClearSnapshotAt clears the value of the "snapshot_at" field.
+func (u *CatalogSyncCursorUpsertOne) ClearSnapshotAt() *CatalogSyncCursorUpsertOne {
+	return u.Update(func(s *CatalogSyncCursorUpsert) {
+		s.ClearSnapshotAt()
+	})
+}
+
+// SetSnapshotChanges sets the "snapshot_changes" field.
+func (u *CatalogSyncCursorUpsertOne) SetSnapshotChanges(v int) *CatalogSyncCursorUpsertOne {
+	return u.Update(func(s *CatalogSyncCursorUpsert) {
+		s.SetSnapshotChanges(v)
+	})
+}
+
+// AddSnapshotChanges adds v to the "snapshot_changes" field.
+func (u *CatalogSyncCursorUpsertOne) AddSnapshotChanges(v int) *CatalogSyncCursorUpsertOne {
+	return u.Update(func(s *CatalogSyncCursorUpsert) {
+		s.AddSnapshotChanges(v)
+	})
+}
+
+// UpdateSnapshotChanges sets the "snapshot_changes" field to the value that was provided on create.
+func (u *CatalogSyncCursorUpsertOne) UpdateSnapshotChanges() *CatalogSyncCursorUpsertOne {
+	return u.Update(func(s *CatalogSyncCursorUpsert) {
+		s.UpdateSnapshotChanges()
 	})
 }
 
@@ -888,6 +1009,48 @@ func (u *CatalogSyncCursorUpsertBulk) AddChanges(v int) *CatalogSyncCursorUpsert
 func (u *CatalogSyncCursorUpsertBulk) UpdateChanges() *CatalogSyncCursorUpsertBulk {
 	return u.Update(func(s *CatalogSyncCursorUpsert) {
 		s.UpdateChanges()
+	})
+}
+
+// SetSnapshotAt sets the "snapshot_at" field.
+func (u *CatalogSyncCursorUpsertBulk) SetSnapshotAt(v time.Time) *CatalogSyncCursorUpsertBulk {
+	return u.Update(func(s *CatalogSyncCursorUpsert) {
+		s.SetSnapshotAt(v)
+	})
+}
+
+// UpdateSnapshotAt sets the "snapshot_at" field to the value that was provided on create.
+func (u *CatalogSyncCursorUpsertBulk) UpdateSnapshotAt() *CatalogSyncCursorUpsertBulk {
+	return u.Update(func(s *CatalogSyncCursorUpsert) {
+		s.UpdateSnapshotAt()
+	})
+}
+
+// ClearSnapshotAt clears the value of the "snapshot_at" field.
+func (u *CatalogSyncCursorUpsertBulk) ClearSnapshotAt() *CatalogSyncCursorUpsertBulk {
+	return u.Update(func(s *CatalogSyncCursorUpsert) {
+		s.ClearSnapshotAt()
+	})
+}
+
+// SetSnapshotChanges sets the "snapshot_changes" field.
+func (u *CatalogSyncCursorUpsertBulk) SetSnapshotChanges(v int) *CatalogSyncCursorUpsertBulk {
+	return u.Update(func(s *CatalogSyncCursorUpsert) {
+		s.SetSnapshotChanges(v)
+	})
+}
+
+// AddSnapshotChanges adds v to the "snapshot_changes" field.
+func (u *CatalogSyncCursorUpsertBulk) AddSnapshotChanges(v int) *CatalogSyncCursorUpsertBulk {
+	return u.Update(func(s *CatalogSyncCursorUpsert) {
+		s.AddSnapshotChanges(v)
+	})
+}
+
+// UpdateSnapshotChanges sets the "snapshot_changes" field to the value that was provided on create.
+func (u *CatalogSyncCursorUpsertBulk) UpdateSnapshotChanges() *CatalogSyncCursorUpsertBulk {
+	return u.Update(func(s *CatalogSyncCursorUpsert) {
+		s.UpdateSnapshotChanges()
 	})
 }
 

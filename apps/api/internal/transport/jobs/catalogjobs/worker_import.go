@@ -11,12 +11,8 @@ import (
 )
 
 const (
-	importTimeout   = 2 * time.Minute
-	rateLimitPause  = time.Minute
-	refreshTimeout  = 5 * time.Minute
-	changesTimeout  = 9 * time.Minute
-	refreshSchedule = "*/10 * * * *"
-	changesSchedule = "*/10 * * * *"
+	importTimeout  = 2 * time.Minute
+	rateLimitPause = time.Minute
 )
 
 type Importer interface {

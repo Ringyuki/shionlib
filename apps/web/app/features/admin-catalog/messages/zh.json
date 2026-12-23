@@ -7,7 +7,7 @@
   },
   "sources": {
     "title": "来源",
-    "hint": "按来源的变更记录增量同步，超过 {count, number} {unit, select, day {天} hour {小时} other {分钟}}没有同步的条目会重新获取",
+    "hint": "按来源的变更记录增量同步，并在来源每天生成快照后核对全部条目",
     "empty": "没有配置来源",
     "games": "{count, number} 个游戏",
     "narrow": "{games, number} 个游戏 · {state}",
@@ -15,6 +15,7 @@
     "changes": "更新了 {count, number} 个条目",
     "sync": "立即同步",
     "synced": "同步完成，更新了 {count, number} 个条目",
+    "comparing": "已开始核对全部条目，完成后按变更记录同步",
     "state": {
       "fine": "正常",
       "failed": "同步失败",
@@ -26,6 +27,7 @@
       "kept": "已收录",
       "cursor": "同步位置",
       "pulled": "上次同步",
+      "compared": "最近核对的快照",
       "status": "状态"
     }
   },

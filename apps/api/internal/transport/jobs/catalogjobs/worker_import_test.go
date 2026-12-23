@@ -20,11 +20,11 @@ func (f importerFunc) Import(ctx context.Context, ref catalog.Ref) (int, error) 
 }
 
 type syncer struct {
-	refreshed, pulled int
+	checked, pulled int
 }
 
-func (s *syncer) RefreshStale(context.Context) error {
-	s.refreshed++
+func (s *syncer) CheckSnapshots(context.Context) error {
+	s.checked++
 	return nil
 }
 
@@ -102,7 +102,7 @@ func TestTasksRunTheSyncer(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if !names["catalog_changes"] || !names["catalog_refresh"] || s.refreshed != 1 || s.pulled != 1 {
+	if !names["catalog_changes"] || !names["catalog_snapshots"] || s.checked != 1 || s.pulled != 1 {
 		t.Fatalf("tasks %v syncer %+v", names, s)
 	}
 }

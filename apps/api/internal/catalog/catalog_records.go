@@ -1,6 +1,9 @@
 package catalog
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"slices"
 	"strconv"
 	"strings"
@@ -145,13 +148,14 @@ type CharacterRecord struct {
 var relationTypes = []string{
 	"SEQUEL", "PREQUEL", "SIDE_STORY", "MAIN_STORY", "VARIANT", "MAIN_VERSION",
 	"COLLECTION", "COLLECTED_WORK", "SAME_UNIVERSE", "DIFFERENT_ADAPTATION", "EXPANSION",
+	"FAN_DISC", "MAIN_GAME", "REMAKE", "ORIGINAL", "SAME_SERIES",
 }
 
 var characterRoles = map[string]string{
-	"MAIN":       "main",
-	"PRIMARY":    "primary",
-	"SUPPORTING": "side",
-	"GUEST":      "appears",
+	CastProtagonist: "main",
+	CastMain:        "primary",
+	CastSupporting:  "side",
+	CastCameo:       "appears",
 }
 
 var producerRoles = map[string]string{
@@ -190,7 +194,6 @@ func ToGameRecord(source string, s GameSnapshot) GameRecord {
 		Staffs:         s.Staff,
 		Tags:           unique(s.Tags),
 		Links:          s.Links,
-		Revision:       s.Revision,
 	}
 	covers := slices.Clone(s.Covers)
 	slices.SortStableFunc(covers, func(a, b Cover) int { return b.Votes - a.Votes })
@@ -244,12 +247,13 @@ func ToGameRecord(source string, s GameSnapshot) GameRecord {
 			record.Relations = append(record.Relations, RelationLink{ExternalID: relation.ExternalID, Type: kind})
 		}
 	}
+	record.Revision = fingerprint(record)
 	return record
 }
 
 func ToDeveloperRecord(source string, s DeveloperSnapshot) DeveloperRecord {
 	introJP, introZH, introEN := localize(s.Intro)
-	return DeveloperRecord{
+	record := DeveloperRecord{
 		ExternalID:    s.ExternalID,
 		HikarinagiID:  hikarinagiID(source, s.ExternalID),
 		VID:           trimmed(s.External.VNDB),
@@ -263,13 +267,14 @@ func ToDeveloperRecord(source string, s DeveloperSnapshot) DeveloperRecord {
 		IntroEN:       truncate(introEN, maxIntroLength),
 		Website:       trimmed(s.Website),
 		Extra:         s.Extra,
-		Revision:      s.Revision,
 	}
+	record.Revision = fingerprint(record)
+	return record
 }
 
 func ToCharacterRecord(source string, s CharacterSnapshot) CharacterRecord {
 	introJP, introZH, introEN := localizeAsOrigin(s.Intro)
-	return CharacterRecord{
+	record := CharacterRecord{
 		ExternalID:     s.ExternalID,
 		HikarinagiID:   hikarinagiID(source, s.ExternalID),
 		VID:            trimmed(s.External.VNDB),
@@ -293,8 +298,18 @@ func ToCharacterRecord(source string, s CharacterSnapshot) CharacterRecord {
 		Age:            s.Age,
 		Birthday:       birthday(s.Birthday),
 		Gender:         Genders(s.Gender),
-		Revision:       s.Revision,
 	}
+	record.Revision = fingerprint(record)
+	return record
+}
+
+func fingerprint(record any) string {
+	content, err := json.Marshal(record)
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(content)
+	return hex.EncodeToString(sum[:])
 }
 
 func localize(value Localized) (string, string, string) {

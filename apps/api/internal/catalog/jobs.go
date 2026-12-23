@@ -21,3 +21,23 @@ func (ImportJob) MaxAttempts() int {
 func (ImportJob) UniqueByArgs() bool {
 	return true
 }
+
+type SnapshotJob struct {
+	Source string `json:"source"`
+}
+
+func (SnapshotJob) Kind() string {
+	return "catalog_snapshot"
+}
+
+func (SnapshotJob) Queue() string {
+	return SnapshotQueue
+}
+
+func (SnapshotJob) MaxAttempts() int {
+	return snapshotMaxAttempts
+}
+
+func (SnapshotJob) UniqueByArgs() bool {
+	return true
+}

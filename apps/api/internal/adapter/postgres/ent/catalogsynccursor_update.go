@@ -98,6 +98,47 @@ func (_u *CatalogSyncCursorUpdate) AddChanges(v int) *CatalogSyncCursorUpdate {
 	return _u
 }
 
+// SetSnapshotAt sets the "snapshot_at" field.
+func (_u *CatalogSyncCursorUpdate) SetSnapshotAt(v time.Time) *CatalogSyncCursorUpdate {
+	_u.mutation.SetSnapshotAt(v)
+	return _u
+}
+
+// SetNillableSnapshotAt sets the "snapshot_at" field if the given value is not nil.
+func (_u *CatalogSyncCursorUpdate) SetNillableSnapshotAt(v *time.Time) *CatalogSyncCursorUpdate {
+	if v != nil {
+		_u.SetSnapshotAt(*v)
+	}
+	return _u
+}
+
+// ClearSnapshotAt clears the value of the "snapshot_at" field.
+func (_u *CatalogSyncCursorUpdate) ClearSnapshotAt() *CatalogSyncCursorUpdate {
+	_u.mutation.ClearSnapshotAt()
+	return _u
+}
+
+// SetSnapshotChanges sets the "snapshot_changes" field.
+func (_u *CatalogSyncCursorUpdate) SetSnapshotChanges(v int) *CatalogSyncCursorUpdate {
+	_u.mutation.ResetSnapshotChanges()
+	_u.mutation.SetSnapshotChanges(v)
+	return _u
+}
+
+// SetNillableSnapshotChanges sets the "snapshot_changes" field if the given value is not nil.
+func (_u *CatalogSyncCursorUpdate) SetNillableSnapshotChanges(v *int) *CatalogSyncCursorUpdate {
+	if v != nil {
+		_u.SetSnapshotChanges(*v)
+	}
+	return _u
+}
+
+// AddSnapshotChanges adds value to the "snapshot_changes" field.
+func (_u *CatalogSyncCursorUpdate) AddSnapshotChanges(v int) *CatalogSyncCursorUpdate {
+	_u.mutation.AddSnapshotChanges(v)
+	return _u
+}
+
 // SetFailedAt sets the "failed_at" field.
 func (_u *CatalogSyncCursorUpdate) SetFailedAt(v time.Time) *CatalogSyncCursorUpdate {
 	_u.mutation.SetFailedAt(v)
@@ -241,6 +282,18 @@ func (_u *CatalogSyncCursorUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if value, ok := _u.mutation.AddedChanges(); ok {
 		_spec.AddField(catalogsynccursor.FieldChanges, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.SnapshotAt(); ok {
+		_spec.SetField(catalogsynccursor.FieldSnapshotAt, field.TypeTime, value)
+	}
+	if _u.mutation.SnapshotAtCleared() {
+		_spec.ClearField(catalogsynccursor.FieldSnapshotAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.SnapshotChanges(); ok {
+		_spec.SetField(catalogsynccursor.FieldSnapshotChanges, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedSnapshotChanges(); ok {
+		_spec.AddField(catalogsynccursor.FieldSnapshotChanges, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.FailedAt(); ok {
 		_spec.SetField(catalogsynccursor.FieldFailedAt, field.TypeTime, value)
 	}
@@ -344,6 +397,47 @@ func (_u *CatalogSyncCursorUpdateOne) SetNillableChanges(v *int) *CatalogSyncCur
 // AddChanges adds value to the "changes" field.
 func (_u *CatalogSyncCursorUpdateOne) AddChanges(v int) *CatalogSyncCursorUpdateOne {
 	_u.mutation.AddChanges(v)
+	return _u
+}
+
+// SetSnapshotAt sets the "snapshot_at" field.
+func (_u *CatalogSyncCursorUpdateOne) SetSnapshotAt(v time.Time) *CatalogSyncCursorUpdateOne {
+	_u.mutation.SetSnapshotAt(v)
+	return _u
+}
+
+// SetNillableSnapshotAt sets the "snapshot_at" field if the given value is not nil.
+func (_u *CatalogSyncCursorUpdateOne) SetNillableSnapshotAt(v *time.Time) *CatalogSyncCursorUpdateOne {
+	if v != nil {
+		_u.SetSnapshotAt(*v)
+	}
+	return _u
+}
+
+// ClearSnapshotAt clears the value of the "snapshot_at" field.
+func (_u *CatalogSyncCursorUpdateOne) ClearSnapshotAt() *CatalogSyncCursorUpdateOne {
+	_u.mutation.ClearSnapshotAt()
+	return _u
+}
+
+// SetSnapshotChanges sets the "snapshot_changes" field.
+func (_u *CatalogSyncCursorUpdateOne) SetSnapshotChanges(v int) *CatalogSyncCursorUpdateOne {
+	_u.mutation.ResetSnapshotChanges()
+	_u.mutation.SetSnapshotChanges(v)
+	return _u
+}
+
+// SetNillableSnapshotChanges sets the "snapshot_changes" field if the given value is not nil.
+func (_u *CatalogSyncCursorUpdateOne) SetNillableSnapshotChanges(v *int) *CatalogSyncCursorUpdateOne {
+	if v != nil {
+		_u.SetSnapshotChanges(*v)
+	}
+	return _u
+}
+
+// AddSnapshotChanges adds value to the "snapshot_changes" field.
+func (_u *CatalogSyncCursorUpdateOne) AddSnapshotChanges(v int) *CatalogSyncCursorUpdateOne {
+	_u.mutation.AddSnapshotChanges(v)
 	return _u
 }
 
@@ -519,6 +613,18 @@ func (_u *CatalogSyncCursorUpdateOne) sqlSave(ctx context.Context) (_node *Catal
 	}
 	if value, ok := _u.mutation.AddedChanges(); ok {
 		_spec.AddField(catalogsynccursor.FieldChanges, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.SnapshotAt(); ok {
+		_spec.SetField(catalogsynccursor.FieldSnapshotAt, field.TypeTime, value)
+	}
+	if _u.mutation.SnapshotAtCleared() {
+		_spec.ClearField(catalogsynccursor.FieldSnapshotAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.SnapshotChanges(); ok {
+		_spec.SetField(catalogsynccursor.FieldSnapshotChanges, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedSnapshotChanges(); ok {
+		_spec.AddField(catalogsynccursor.FieldSnapshotChanges, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.FailedAt(); ok {
 		_spec.SetField(catalogsynccursor.FieldFailedAt, field.TypeTime, value)

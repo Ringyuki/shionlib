@@ -256,50 +256,6 @@ func TestRequestQueuesValidRefsOnly(t *testing.T) {
 	}
 }
 
-func TestRefreshStaleQueuesABatchOfOldLinks(t *testing.T) {
-	f := setup()
-	old := now.Add(-48 * time.Hour)
-	fresh := now.Add(-time.Hour)
-	f.store.Seed(ref(catalog.EntityGame, "1"), &old)
-	f.store.Seed(ref(catalog.EntityGame, "2"), &fresh)
-	f.store.Seed(ref(catalog.EntityDeveloper, "3"), nil)
-	f.store.Seed(ref(catalog.EntityCharacter, "4"), &old)
-	f.store.Screen(ref(catalog.EntityGame, "1"), old)
-	f.store.Screen(ref(catalog.EntityGame, "2"), fresh)
-	if err := f.service.RefreshStale(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	want := []catalog.Ref{ref(catalog.EntityDeveloper, "3"), ref(catalog.EntityGame, "1")}
-	if !slices.Equal(f.queue.Refs(), want) {
-		t.Fatalf("queued %v, want %v", f.queue.Refs(), want)
-	}
-}
-
-func TestRefreshStaleQueuesUnscreenedGamesFirst(t *testing.T) {
-	f := setup()
-	old := now.Add(-48 * time.Hour)
-	fresh := now.Add(-time.Hour)
-	f.store.Seed(ref(catalog.EntityCharacter, "1"), &old)
-	f.store.Seed(ref(catalog.EntityGame, "2"), &fresh)
-	f.store.Seed(ref(catalog.EntityDeveloper, "3"), nil)
-	f.store.Seed(ref(catalog.EntityGame, "4"), &old)
-	if err := f.service.RefreshStale(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	want := []catalog.Ref{ref(catalog.EntityGame, "2"), ref(catalog.EntityGame, "4")}
-	if !slices.Equal(f.queue.Refs(), want) {
-		t.Fatalf("unscreened games take the batch first: %v, want %v", f.queue.Refs(), want)
-	}
-	f.store.Screen(ref(catalog.EntityGame, "2"), fresh)
-	if err := f.service.RefreshStale(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	want = append(want, ref(catalog.EntityGame, "4"), ref(catalog.EntityDeveloper, "3"))
-	if !slices.Equal(f.queue.Refs(), want) {
-		t.Fatalf("stale links fill what is left without repeating a game: %v, want %v", f.queue.Refs(), want)
-	}
-}
-
 func TestPullChangesFollowsTheFeedAndPersistsTheCursor(t *testing.T) {
 	f := setup()
 	gone := f.store.Seed(ref(catalog.EntityGame, "30"), &now)
@@ -392,93 +348,33 @@ func TestPullChangesStopsAtTheFirstError(t *testing.T) {
 	}
 }
 
-func TestTheFirstPullStartsFromTheSnapshotAndReadsOnFromItsCursor(t *testing.T) {
+func TestAPullWithoutACursorAsksForTheSnapshotFirst(t *testing.T) {
 	f := setup()
-	f.store.Seed(ref(catalog.EntityGame, "1"), &now)
-	excluded := f.store.Seed(ref(catalog.EntityGame, "2"), &now)
-	if err := f.store.Exclude(context.Background(), catalog.EntityGame, excluded, catalog.Exclusion{}, now); err != nil {
-		t.Fatal(err)
-	}
-	f.store.Seed(ref(catalog.EntityGame, "3"), &now)
-	if err := f.store.MarkMissing(context.Background(), ref(catalog.EntityGame, "3"), true, now); err != nil {
-		t.Fatal(err)
-	}
-	f.source.Snapshots[catalog.EntityGame] = catalog.Snapshot{Cursor: "900000-10", ExternalIDs: []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"}}
-	f.source.Feed["900000-10"] = catalog.ChangeBatch{
-		Changes: []catalog.Change{{Entity: catalog.EntityGame, ExternalID: "20", Kind: catalog.ChangeUpsert}},
-		Cursor:  "900003-1",
-	}
 	if err := f.service.PullChanges(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	want := []catalog.Ref{ref(catalog.EntityGame, "3")}
-	for _, id := range []string{"4", "5", "6", "7", "8", "9", "10", "11", "12", "20"} {
-		want = append(want, ref(catalog.EntityGame, id))
+	if !slices.Equal(f.queue.Snapshots, []catalog.SnapshotJob{{Source: catalog.SourceHikarinagi}}) || len(f.source.Requests) != 0 {
+		t.Fatalf("snapshots %v, requests %v", f.queue.Snapshots, f.source.Requests)
 	}
-	if !slices.Equal(f.queue.Refs(), want) {
-		t.Fatalf("games new here or missing here are imported once, the rest are left alone: %v", f.queue.Refs())
-	}
-	if !slices.Equal(f.source.Requests, []string{"snapshot:game", "changes:900000-10"}) {
-		t.Fatalf("requests %v", f.source.Requests)
-	}
-	state, _ := f.store.SyncState(context.Background(), catalog.SourceHikarinagi)
-	if state.Cursor != "900003-1" || state.Changes != 11 || state.FailedAt != nil {
-		t.Fatalf("sync state %+v", state)
+	if state, _ := f.store.SyncState(context.Background(), catalog.SourceHikarinagi); state != (catalog.SyncState{}) {
+		t.Fatalf("nothing was pulled yet: %+v", state)
 	}
 }
 
-func TestAnExpiredCursorStartsAgainFromTheSnapshot(t *testing.T) {
+func TestAnExpiredCursorIsClearedAndAsksForTheSnapshot(t *testing.T) {
 	f := setup()
 	if err := f.store.SaveCursor(context.Background(), catalog.SourceHikarinagi, "100-1"); err != nil {
 		t.Fatal(err)
 	}
 	f.source.Expired["100-1"] = true
-	f.source.Snapshots[catalog.EntityGame] = catalog.Snapshot{Cursor: "900000-10", ExternalIDs: []string{"7"}}
 	if err := f.service.PullChanges(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(f.source.Requests, []string{"changes:100-1", "snapshot:game", "changes:900000-10"}) {
-		t.Fatalf("requests %v", f.source.Requests)
-	}
-	if !slices.Equal(f.queue.Refs(), []catalog.Ref{ref(catalog.EntityGame, "7")}) {
-		t.Fatalf("queued %v", f.queue.Refs())
-	}
-	if cursor, _ := f.store.Cursor(context.Background(), catalog.SourceHikarinagi); cursor != "900000-10" {
+	if cursor, _ := f.store.Cursor(context.Background(), catalog.SourceHikarinagi); cursor != "" {
 		t.Fatalf("cursor %q", cursor)
 	}
-}
-
-func TestAnExpiredCursorIsClearedEvenWhenNoSnapshotIsReady(t *testing.T) {
-	f := setup()
-	if err := f.store.SaveCursor(context.Background(), catalog.SourceHikarinagi, "100-1"); err != nil {
-		t.Fatal(err)
-	}
-	f.source.Expired["100-1"] = true
-	if err := f.service.PullChanges(context.Background()); !errors.Is(err, catalog.ErrSourceUnavailable) {
-		t.Fatalf("expected source unavailable, got %v", err)
-	}
-	state, _ := f.store.SyncState(context.Background(), catalog.SourceHikarinagi)
-	if state.Cursor != "" || state.FailedAt == nil {
-		t.Fatalf("sync state %+v", state)
-	}
-	f.source.Snapshots[catalog.EntityGame] = catalog.Snapshot{Cursor: "900000-10"}
-	if err := f.service.PullChanges(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(f.source.Requests, []string{"changes:100-1", "snapshot:game", "snapshot:game", "changes:900000-10"}) {
-		t.Fatalf("the next pull goes straight to the snapshot: %v", f.source.Requests)
-	}
-}
-
-func TestASnapshotWhoseCursorHasExpiredFailsThePull(t *testing.T) {
-	f := setup()
-	f.source.Snapshots[catalog.EntityGame] = catalog.Snapshot{Cursor: "900000-10"}
-	f.source.Expired["900000-10"] = true
-	if err := f.service.PullChanges(context.Background()); !errors.Is(err, catalog.ErrSourceUnavailable) || !errors.Is(err, catalog.ErrCursorExpired) {
-		t.Fatalf("expected the expiry to be reported, got %v", err)
-	}
-	if !slices.Equal(f.source.Requests, []string{"snapshot:game", "changes:900000-10"}) {
-		t.Fatalf("a pull starts from the snapshot at most once: %v", f.source.Requests)
+	if !slices.Equal(f.queue.Snapshots, []catalog.SnapshotJob{{Source: catalog.SourceHikarinagi}}) || !slices.Equal(f.source.Requests, []string{"changes:100-1"}) {
+		t.Fatalf("snapshots %v, requests %v", f.queue.Snapshots, f.source.Requests)
 	}
 }
 
@@ -594,10 +490,7 @@ func TestResolveMapsLinkedEntriesAndQueuesUnknownOnes(t *testing.T) {
 }
 
 func catalogSettings() settingtest.Source {
-	settings := settingtest.Source{}
-	settingtest.Set(settings, catalog.RefreshInterval, 24*time.Hour)
-	settingtest.Set(settings, catalog.RefreshBatch, 2)
-	return settingtest.Set(settings, catalog.ChangesBatch, 10)
+	return settingtest.Set(settingtest.Source{}, catalog.ChangesBatch, 2)
 }
 
 func TestSearchTellsWhichHitsAreAlreadyHere(t *testing.T) {
@@ -679,7 +572,7 @@ func TestSyncPullsOneSourceNowAndReportsItsState(t *testing.T) {
 		t.Fatalf("sync state %+v", status.Sync)
 	}
 	listed, err := f.service.Status(context.Background())
-	if err != nil || len(listed) != 1 || listed[0].Name != catalog.SourceHikarinagi || listed[0].Sync.Changes != 2 || listed[0].Refreshes != 24*time.Hour {
+	if err != nil || len(listed) != 1 || listed[0].Name != catalog.SourceHikarinagi || listed[0].Sync.Changes != 2 {
 		t.Fatalf("listed %+v %v", listed, err)
 	}
 	if _, err := f.service.Sync(context.Background(), "elsewhere"); !errors.Is(err, catalog.ErrUnknownSource) {
@@ -689,6 +582,9 @@ func TestSyncPullsOneSourceNowAndReportsItsState(t *testing.T) {
 
 func TestAFailedPullIsRecordedAndReportedAsTheSourceBeingUnavailable(t *testing.T) {
 	f := setup()
+	if err := f.store.SaveCursor(context.Background(), catalog.SourceHikarinagi, "734120-1"); err != nil {
+		t.Fatal(err)
+	}
 	f.source.Err = errors.New("connection refused")
 	if _, err := f.service.Sync(context.Background(), catalog.SourceHikarinagi); !errors.Is(err, catalog.ErrSourceUnavailable) {
 		t.Fatalf("expected source unavailable, got %v", err)
@@ -767,4 +663,241 @@ func (plainSource) Character(context.Context, string) (catalog.CharacterSnapshot
 
 func (plainSource) Search(context.Context, catalog.Entity, string, int, int) ([]catalog.SearchHit, int, error) {
 	return nil, 0, nil
+}
+
+var takenAt = now.Add(-2 * time.Hour)
+
+func snapshotFixture(t *testing.T, entries ...catalog.Entry) fixture {
+	t.Helper()
+	f := setup()
+	f.source.Taken = &catalog.Snapshot{Cursor: "900000-10", TakenAt: takenAt}
+	f.source.Listed = entries
+	return f
+}
+
+func applySnapshot(t *testing.T, f fixture) {
+	t.Helper()
+	if err := f.service.ApplySnapshot(context.Background(), catalog.SourceHikarinagi); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func developerSnapshot(id, name string) catalog.DeveloperSnapshot {
+	return catalog.DeveloperSnapshot{ExternalID: id, Name: name}
+}
+
+func characterSnapshot(id, name string) catalog.CharacterSnapshot {
+	return catalog.CharacterSnapshot{ExternalID: id, Name: catalog.Localized{Origin: name}}
+}
+
+func TestASnapshotFillsAnEmptyCatalogWithoutRequestingEntries(t *testing.T) {
+	f := snapshotFixture(t,
+		catalog.GameEntry(gameSnapshot("1")), catalog.GameEntry(gameSnapshot("2")), catalog.GameEntry(gameSnapshot("3")),
+		catalog.DeveloperEntry(developerSnapshot("5", "枕")), catalog.DeveloperEntry(developerSnapshot("99", "无关")),
+		catalog.CharacterEntry(characterSnapshot("9", "御桜稟")), catalog.CharacterEntry(characterSnapshot("98", "无关")),
+	)
+	f.source.Feed["900000-10"] = catalog.ChangeBatch{
+		Changes: []catalog.Change{{Entity: catalog.EntityGame, ExternalID: "2", Kind: catalog.ChangeUpsert}},
+		Cursor:  "900003-1",
+	}
+	applySnapshot(t, f)
+	if !slices.Equal(f.source.Requests, []string{"snapshot", "entries:game", "entries:developer", "entries:character", "changes:900000-10"}) {
+		t.Fatalf("requests %v", f.source.Requests)
+	}
+	counts, _ := f.store.LinkCounts(context.Background(), catalog.SourceHikarinagi)
+	if counts != (catalog.LinkCounts{Games: 3, Developers: 1, Characters: 1}) {
+		t.Fatalf("only developers and characters of the games are kept: %+v", counts)
+	}
+	developer, _, _ := f.store.LocalID(context.Background(), ref(catalog.EntityDeveloper, "5"))
+	character, _, _ := f.store.LocalID(context.Background(), ref(catalog.EntityCharacter, "9"))
+	if f.store.Developers[developer].Name != "枕" || f.store.Characters[character].NameJP != "御桜稟" {
+		t.Fatalf("developer %+v character %+v", f.store.Developers[developer], f.store.Characters[character])
+	}
+	if !slices.Equal(f.queue.Refs(), []catalog.Ref{ref(catalog.EntityGame, "2")}) {
+		t.Fatalf("only what changed since the snapshot is requested: %v", f.queue.Refs())
+	}
+	if len(f.followers.Games) != 3 {
+		t.Fatalf("every applied game is told to the followers: %v", f.followers.Games)
+	}
+	state, _ := f.store.SyncState(context.Background(), catalog.SourceHikarinagi)
+	if state.Cursor != "900003-1" || state.SnapshotAt == nil || !state.SnapshotAt.Equal(takenAt) || state.SnapshotChanges != 5 {
+		t.Fatalf("sync state %+v", state)
+	}
+}
+
+func TestASnapshotWritesOnlyWhatDiffers(t *testing.T) {
+	f := snapshotFixture(t, catalog.GameEntry(gameSnapshot("1")), catalog.GameEntry(gameSnapshot("2")), catalog.DeveloperEntry(developerSnapshot("5", "枕")), catalog.CharacterEntry(characterSnapshot("9", "御桜稟")))
+	applySnapshot(t, f)
+	f.followers.Games = nil
+	f.source.Taken.TakenAt = now.Add(time.Hour)
+	changed := gameSnapshot("2")
+	changed.Title.Origin = "新しい題"
+	f.source.Listed[1] = catalog.GameEntry(changed)
+	applySnapshot(t, f)
+	second, _, _ := f.store.LocalID(context.Background(), ref(catalog.EntityGame, "2"))
+	if !slices.Equal(f.followers.Games, []int{second}) || f.store.Games[second].TitleJP != "新しい題" {
+		t.Fatalf("applied %v, %+v", f.followers.Games, f.store.Games[second])
+	}
+	state, _ := f.store.SyncState(context.Background(), catalog.SourceHikarinagi)
+	if state.SnapshotChanges != 1 {
+		t.Fatalf("sync state %+v", state)
+	}
+}
+
+func TestAnImportedEntryMatchesItsLineInTheSnapshot(t *testing.T) {
+	f := snapshotFixture(t, catalog.GameEntry(gameSnapshot("1")))
+	f.source.Games["1"] = gameSnapshot("1")
+	if _, err := f.service.Import(context.Background(), ref(catalog.EntityGame, "1")); err != nil {
+		t.Fatal(err)
+	}
+	f.followers.Games = nil
+	f.source.Taken.TakenAt = now.Add(time.Hour)
+	applySnapshot(t, f)
+	if len(f.followers.Games) != 0 {
+		t.Fatalf("an entry imported with the same content is left alone: %v", f.followers.Games)
+	}
+}
+
+func TestASnapshotLeavesNewerAndExcludedEntriesAlone(t *testing.T) {
+	f := snapshotFixture(t, catalog.GameEntry(gameSnapshot("1")), catalog.GameEntry(gameSnapshot("2")), catalog.GameEntry(gameSnapshot("3")), catalog.GameEntry(gameSnapshot("4")))
+	older := takenAt.Add(-time.Hour)
+	newer := takenAt.Add(time.Hour)
+	f.store.Seed(ref(catalog.EntityGame, "1"), &newer)
+	excluded := f.store.Seed(ref(catalog.EntityGame, "2"), &older)
+	if err := f.store.Exclude(context.Background(), catalog.EntityGame, excluded, catalog.Exclusion{}, older); err != nil {
+		t.Fatal(err)
+	}
+	f.store.Seed(ref(catalog.EntityGame, "3"), &older)
+	if err := f.store.MarkMissing(context.Background(), ref(catalog.EntityGame, "3"), true, newer); err != nil {
+		t.Fatal(err)
+	}
+	back := f.store.Seed(ref(catalog.EntityGame, "4"), &older)
+	if err := f.store.MarkMissing(context.Background(), ref(catalog.EntityGame, "4"), true, older); err != nil {
+		t.Fatal(err)
+	}
+	applySnapshot(t, f)
+	if !slices.Equal(f.followers.Games, []int{back}) {
+		t.Fatalf("only the game that came back is applied: %v", f.followers.Games)
+	}
+	if link, _ := f.store.Link(ref(catalog.EntityGame, "4")); link.MissingAt != nil {
+		t.Fatalf("link %+v", link)
+	}
+}
+
+func TestEntriesTheSnapshotNoLongerListsAreCheckedAtTheSource(t *testing.T) {
+	f := snapshotFixture(t, catalog.GameEntry(catalog.GameSnapshot{ExternalID: "1"}))
+	older := takenAt.Add(-time.Hour)
+	newer := takenAt.Add(time.Hour)
+	f.store.Seed(ref(catalog.EntityGame, "1"), &older)
+	f.store.Seed(ref(catalog.EntityGame, "2"), &older)
+	f.store.Seed(ref(catalog.EntityGame, "3"), &newer)
+	f.store.Seed(ref(catalog.EntityCharacter, "9"), nil)
+	applySnapshot(t, f)
+	if want := []catalog.Ref{ref(catalog.EntityGame, "2"), ref(catalog.EntityCharacter, "9")}; !slices.Equal(f.queue.Refs(), want) {
+		t.Fatalf("queued %v, want %v", f.queue.Refs(), want)
+	}
+	if len(f.store.Hidden) != 0 {
+		t.Fatalf("nothing is hidden before the source confirms it: %v", f.store.Hidden)
+	}
+}
+
+func TestAnAppliedSnapshotIsNotReadAgain(t *testing.T) {
+	f := snapshotFixture(t, catalog.GameEntry(gameSnapshot("1")))
+	applySnapshot(t, f)
+	f.source.Requests = nil
+	applySnapshot(t, f)
+	if !slices.Equal(f.source.Requests, []string{"snapshot"}) {
+		t.Fatalf("requests %v", f.source.Requests)
+	}
+	if err := f.store.SaveCursor(context.Background(), catalog.SourceHikarinagi, ""); err != nil {
+		t.Fatal(err)
+	}
+	f.source.Requests = nil
+	applySnapshot(t, f)
+	if len(f.source.Requests) != 5 {
+		t.Fatalf("without a cursor it is read again: %v", f.source.Requests)
+	}
+}
+
+func TestASnapshotKeepsTheCursorOfThePulls(t *testing.T) {
+	f := snapshotFixture(t, catalog.GameEntry(catalog.GameSnapshot{ExternalID: "1"}))
+	if err := f.store.SaveCursor(context.Background(), catalog.SourceHikarinagi, "950000-1"); err != nil {
+		t.Fatal(err)
+	}
+	f.source.Feed["900000-10"] = catalog.ChangeBatch{Changes: []catalog.Change{{Entity: catalog.EntityGame, ExternalID: "1", Kind: catalog.ChangeUpsert}}, Cursor: "900001-1", HasMore: true}
+	applySnapshot(t, f)
+	if cursor, _ := f.store.Cursor(context.Background(), catalog.SourceHikarinagi); cursor != "950000-1" {
+		t.Fatalf("cursor %q", cursor)
+	}
+	if !slices.Equal(f.queue.Refs(), []catalog.Ref{ref(catalog.EntityGame, "1")}) {
+		t.Fatalf("queued %v", f.queue.Refs())
+	}
+}
+
+func TestAnEntryThatCannotBeAppliedIsImportedOnItsOwn(t *testing.T) {
+	f := snapshotFixture(t, catalog.GameEntry(gameSnapshot("1")), catalog.GameEntry(gameSnapshot("2")))
+	f.store.ApplyErr = errors.New("constraint violated")
+	applySnapshot(t, f)
+	if !slices.Equal(f.queue.Refs(), []catalog.Ref{ref(catalog.EntityGame, "1"), ref(catalog.EntityGame, "2")}) {
+		t.Fatalf("queued %v", f.queue.Refs())
+	}
+	if state, _ := f.store.SyncState(context.Background(), catalog.SourceHikarinagi); state.SnapshotChanges != 0 {
+		t.Fatalf("sync state %+v", state)
+	}
+}
+
+func TestSnapshotFailuresAreRecordedAndTriedAgain(t *testing.T) {
+	failures := map[string]func(f fixture){
+		"no snapshot yet":     func(f fixture) { f.source.Taken = nil },
+		"an unreadable file":  func(f fixture) { f.source.ListErr = errors.New("unexpected end") },
+		"an expired cursor":   func(f fixture) { f.source.Expired["900000-10"] = true },
+		"an unreachable feed": func(f fixture) { f.source.Err = errors.New("connection refused") },
+	}
+	for name, breakIt := range failures {
+		t.Run(name, func(t *testing.T) {
+			f := snapshotFixture(t, catalog.GameEntry(gameSnapshot("1")))
+			f.store.Seed(ref(catalog.EntityGame, "2"), nil)
+			breakIt(f)
+			if err := f.service.ApplySnapshot(context.Background(), catalog.SourceHikarinagi); !errors.Is(err, catalog.ErrSourceUnavailable) {
+				t.Fatalf("expected source unavailable, got %v", err)
+			}
+			state, _ := f.store.SyncState(context.Background(), catalog.SourceHikarinagi)
+			if state.SnapshotAt != nil || state.FailedAt == nil || state.LastError == nil {
+				t.Fatalf("sync state %+v", state)
+			}
+		})
+	}
+	f := snapshotFixture(t, catalog.GameEntry(gameSnapshot("1")))
+	f.store.Seed(ref(catalog.EntityGame, "2"), nil)
+	f.source.ListErr = errors.New("unexpected end")
+	if err := f.service.ApplySnapshot(context.Background(), catalog.SourceHikarinagi); err == nil || len(f.queue.Jobs) != 0 {
+		t.Fatalf("a file read in part never makes entries look removed: %v %v", err, f.queue.Jobs)
+	}
+	stopped, cancel := context.WithCancel(context.Background())
+	cancel()
+	f = snapshotFixture(t, catalog.GameEntry(gameSnapshot("1")))
+	f.store.ApplyErr = context.Canceled
+	if err := f.service.ApplySnapshot(stopped, catalog.SourceHikarinagi); !errors.Is(err, context.Canceled) || len(f.queue.Jobs) != 0 {
+		t.Fatalf("a stopped job leaves the rest for the next try: %v %v", err, f.queue.Jobs)
+	}
+}
+
+func TestSnapshotsAreCheckedForSourcesThatTakeThem(t *testing.T) {
+	f := setup()
+	if err := f.service.CheckSnapshots(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(f.queue.Snapshots, []catalog.SnapshotJob{{Source: catalog.SourceHikarinagi}}) {
+		t.Fatalf("snapshots %v", f.queue.Snapshots)
+	}
+	if err := f.service.ApplySnapshot(context.Background(), "elsewhere"); !errors.Is(err, catalog.ErrUnknownSource) {
+		t.Fatalf("an unknown source: %v", err)
+	}
+	plain := catalog.NewService(catalog.Deps{Sources: []catalog.Source{plainSource{name: "plain"}}, Store: f.store, Queue: f.queue, Now: func() time.Time { return now }, Settings: catalogSettings()})
+	if err := plain.CheckSnapshots(context.Background()); err != nil || len(f.queue.Snapshots) != 1 {
+		t.Fatalf("a source without snapshots is skipped: %v %v", err, f.queue.Snapshots)
+	}
+	if err := plain.ApplySnapshot(context.Background(), "plain"); !errors.Is(err, catalog.ErrNoChangeFeed) {
+		t.Fatalf("a source without snapshots: %v", err)
+	}
 }

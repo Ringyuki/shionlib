@@ -26,20 +26,6 @@ export function stateOf(
   return source.pulled_at === null ? 'never' : 'fine'
 }
 
-const spans = [
-  { unit: 'day', seconds: 24 * 60 * 60 },
-  { unit: 'hour', seconds: 60 * 60 },
-  { unit: 'minute', seconds: 60 },
-] as const
-
-export type Span = { unit: (typeof spans)[number]['unit']; count: number }
-
-export function spanOf(seconds: number): Span {
-  const whole = spans.find(span => seconds >= span.seconds && seconds % span.seconds === 0)
-  const { unit, seconds: size } = whole ?? spans.find(span => seconds >= span.seconds) ?? spans[2]
-  return { unit, count: Math.round(seconds / size) }
-}
-
 export type Lookup = {
   source: string
   entity: Entity
@@ -98,4 +84,5 @@ export function bangumiState(
   return authorization.configured ? 'pending' : 'unset'
 }
 
-export type CatalogResult = { kind: 'synced'; changes: number } | { kind: 'imported'; id: number }
+export type CatalogResult =
+  { kind: 'synced'; changes: number } | { kind: 'comparing' } | { kind: 'imported'; id: number }

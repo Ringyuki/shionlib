@@ -10,12 +10,24 @@ import {
 } from '~/features/admin'
 import { usePublicConfig } from '~/shared/config/public-config'
 import { Button } from '~/shared/ui/button'
-import { spanOf, stateOf, type Source } from '../admin-catalog'
+import { stateOf, type Source } from '../admin-catalog'
 import { useCatalogChange } from '../use-catalog-change'
 
 const missing = '—'
 
 const tones = { fine: 'success', failed: 'danger', never: 'neutral', manual: 'neutral' } as const
+
+function Updated({ at, count }: { at: string | null; count: number }) {
+  const t = useTranslations('adminCatalog')
+  return at === null ? (
+    missing
+  ) : (
+    <TwoLines
+      first={<Time value={at} format="relative" />}
+      second={t('sources.changes', { count })}
+    />
+  )
+}
 
 export function SourcesPanel({ sources }: { sources: Source[] }) {
   const t = useTranslations('adminCatalog')
@@ -24,7 +36,6 @@ export function SourcesPanel({ sources }: { sources: Source[] }) {
   const syncing =
     change.pending && change.submitted?.action === 'sync' ? change.submitted : undefined
   const sourceName = useSourceName()
-  const refreshes = sources[0]?.refresh_seconds
   const columns: RecordColumn[] = [
     { key: 'source', label: t('sources.column.source'), fill: true },
     {
@@ -40,13 +51,19 @@ export function SourcesPanel({ sources }: { sources: Source[] }) {
       wide: true,
       className: 'min-w-44 whitespace-nowrap',
     },
+    {
+      key: 'compared',
+      label: t('sources.column.compared'),
+      wide: true,
+      className: 'min-w-44 whitespace-nowrap',
+    },
     { key: 'status', label: t('sources.column.status'), wide: true, className: 'min-w-28' },
     { key: 'action', label: '' },
   ]
   return (
     <Panel
       title={t('sources.title')}
-      description={refreshes === undefined ? undefined : t('sources.hint', spanOf(refreshes))}
+      description={sources.length === 0 ? undefined : t('sources.hint')}
       padded={false}
     >
       <RecordTable
@@ -86,14 +103,9 @@ export function SourcesPanel({ sources }: { sources: Source[] }) {
                 </Text>
               )
             case 'pulled':
-              return source.pulled_at === null ? (
-                missing
-              ) : (
-                <TwoLines
-                  first={<Time value={source.pulled_at} format="relative" />}
-                  second={t('sources.changes', { count: source.changes })}
-                />
-              )
+              return <Updated at={source.pulled_at} count={source.changes} />
+            case 'compared':
+              return <Updated at={source.snapshot_at} count={source.snapshot_changes} />
             case 'status':
               return (
                 <Tooltip content={source.last_error ?? ''} disabled={state !== 'failed'}>
@@ -124,6 +136,9 @@ export function SourcesPanel({ sources }: { sources: Source[] }) {
                     const outcome = await change.run({ action: 'sync', source: source.name })
                     if (outcome.ok && outcome.result.kind === 'synced') {
                       toast.success(t('sources.synced', { count: outcome.result.changes }))
+                    }
+                    if (outcome.ok && outcome.result.kind === 'comparing') {
+                      toast.success(t('sources.comparing'))
                     }
                   }}
                 >

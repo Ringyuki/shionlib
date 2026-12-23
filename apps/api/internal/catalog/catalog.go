@@ -6,8 +6,17 @@ import (
 )
 
 const (
-	ImportQueue       = "catalog"
-	importMaxAttempts = 5
+	ImportQueue         = "catalog"
+	SnapshotQueue       = "catalog_snapshot"
+	importMaxAttempts   = 5
+	snapshotMaxAttempts = 5
+)
+
+const (
+	CastProtagonist = "PROTAGONIST"
+	CastMain        = "MAIN"
+	CastSupporting  = "SUPPORTING"
+	CastCameo       = "CAMEO"
 )
 
 type SearchResult struct {
@@ -16,9 +25,15 @@ type SearchResult struct {
 }
 
 type SourceLink struct {
-	LocalID  int
-	Excluded bool
-	Missing  bool
+	LocalID   int
+	Excluded  bool
+	Revision  string
+	SyncedAt  *time.Time
+	MissingAt *time.Time
+}
+
+func (l SourceLink) CheckedSince(at time.Time) bool {
+	return l.SyncedAt != nil && !l.SyncedAt.Before(at) || l.MissingAt != nil && !l.MissingAt.Before(at)
 }
 
 type Entity string
@@ -119,7 +134,6 @@ type GameSnapshot struct {
 	Characters     []CharacterCredit
 	Relations      []Relation
 	External       ExternalIDs
-	Revision       string
 }
 
 type DeveloperSnapshot struct {
@@ -131,7 +145,6 @@ type DeveloperSnapshot struct {
 	Logo       *Media
 	Extra      []KeyValue
 	External   ExternalIDs
-	Revision   string
 }
 
 type CharacterSnapshot struct {
@@ -151,7 +164,25 @@ type CharacterSnapshot struct {
 	Age        *int
 	Birthday   []int
 	External   ExternalIDs
-	Revision   string
+}
+
+type Entry struct {
+	ExternalID string
+	Game       *GameSnapshot
+	Developer  *DeveloperSnapshot
+	Character  *CharacterSnapshot
+}
+
+func GameEntry(game GameSnapshot) Entry {
+	return Entry{ExternalID: game.ExternalID, Game: &game}
+}
+
+func DeveloperEntry(developer DeveloperSnapshot) Entry {
+	return Entry{ExternalID: developer.ExternalID, Developer: &developer}
+}
+
+func CharacterEntry(character CharacterSnapshot) Entry {
+	return Entry{ExternalID: character.ExternalID, Character: &character}
 }
 
 type ChangeKind string
@@ -176,8 +207,8 @@ type ChangeBatch struct {
 }
 
 type Snapshot struct {
-	Cursor      string
-	ExternalIDs []string
+	Cursor  string
+	TakenAt time.Time
 }
 
 type SearchHit struct {
@@ -189,4 +220,8 @@ type SearchHit struct {
 	Link       *SourceLink
 }
 
-type writeFunc func(ctx context.Context) (int, []Ref, error)
+type update struct {
+	ref      Ref
+	revision string
+	write    func(ctx context.Context) (int, []Ref, error)
+}

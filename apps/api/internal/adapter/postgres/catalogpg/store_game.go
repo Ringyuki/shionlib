@@ -56,10 +56,15 @@ func (s *Store) ApplyGame(ctx context.Context, source string, record catalog.Gam
 		return 0, nil, err
 	}
 	related = append(related, characterRefs...)
-	if err := s.replaceRelations(ctx, gameID, source, record.Relations); err != nil {
+	complete, err := s.replaceRelations(ctx, gameID, source, record.Relations)
+	if err != nil {
 		return 0, nil, err
 	}
-	if err := s.saveLink(ctx, ref, gameID, record.Revision, at); err != nil {
+	revision := record.Revision
+	if !complete {
+		revision = ""
+	}
+	if err := s.saveLink(ctx, ref, gameID, revision, at); err != nil {
 		return 0, nil, err
 	}
 	if err := s.adjustTagCounts(ctx, tagChanges); err != nil {
@@ -409,26 +414,31 @@ func (s *Store) replaceCharacters(ctx context.Context, gameID int, source string
 	return refs, nil
 }
 
-func (s *Store) replaceRelations(ctx context.Context, gameID int, source string, relations []catalog.RelationLink) error {
+func (s *Store) replaceRelations(ctx context.Context, gameID int, source string, relations []catalog.RelationLink) (bool, error) {
 	db := s.db(ctx)
 	if _, err := db.GameRelation.Delete().Where(gamerelation.FromGameID(gameID)).Exec(ctx); err != nil {
-		return fmt.Errorf("clear game relations: %w", err)
+		return false, fmt.Errorf("clear game relations: %w", err)
 	}
+	complete := true
 	seen := map[int]bool{}
 	for _, relation := range relations {
 		targetID, ok, err := s.LocalID(ctx, catalog.Ref{Source: source, Entity: catalog.EntityGame, ExternalID: relation.ExternalID})
 		if err != nil {
-			return err
+			return false, err
 		}
-		if !ok || targetID == gameID || seen[targetID] {
+		if !ok {
+			complete = false
+			continue
+		}
+		if targetID == gameID || seen[targetID] {
 			continue
 		}
 		seen[targetID] = true
 		if err := db.GameRelation.Create().SetFromGameID(gameID).SetToGameID(targetID).SetRelation(gamerelation.Relation(relation.Type)).Exec(ctx); err != nil {
-			return fmt.Errorf("insert game relation: %w", err)
+			return false, fmt.Errorf("insert game relation: %w", err)
 		}
 	}
-	return nil
+	return complete, nil
 }
 
 func nonNilStaff(rows []catalog.Staff) []map[string]string {

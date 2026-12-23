@@ -82,7 +82,11 @@
     "SAME_UNIVERSE": "同一世界観",
     "DIFFERENT_ADAPTATION": "別アレンジ",
     "SHARED_CHARACTERS": "キャラクター共通",
-    "FAN_DISC": "ファンディスク"
+    "FAN_DISC": "ファンディスク",
+    "MAIN_GAME": "本編",
+    "REMAKE": "リメイク",
+    "ORIGINAL": "オリジナル版",
+    "SAME_SERIES": "同シリーズ"
   },
   "meta": {
     "developers": "ブランド",

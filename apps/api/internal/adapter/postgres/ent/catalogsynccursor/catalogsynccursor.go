@@ -21,6 +21,10 @@ const (
 	FieldPulledAt = "pulled_at"
 	// FieldChanges holds the string denoting the changes field in the database.
 	FieldChanges = "changes"
+	// FieldSnapshotAt holds the string denoting the snapshot_at field in the database.
+	FieldSnapshotAt = "snapshot_at"
+	// FieldSnapshotChanges holds the string denoting the snapshot_changes field in the database.
+	FieldSnapshotChanges = "snapshot_changes"
 	// FieldFailedAt holds the string denoting the failed_at field in the database.
 	FieldFailedAt = "failed_at"
 	// FieldLastError holds the string denoting the last_error field in the database.
@@ -40,6 +44,8 @@ var Columns = []string{
 	FieldCursor,
 	FieldPulledAt,
 	FieldChanges,
+	FieldSnapshotAt,
+	FieldSnapshotChanges,
 	FieldFailedAt,
 	FieldLastError,
 	FieldCreated,
@@ -63,6 +69,8 @@ var (
 	CursorValidator func(string) error
 	// DefaultChanges holds the default value on creation for the "changes" field.
 	DefaultChanges int
+	// DefaultSnapshotChanges holds the default value on creation for the "snapshot_changes" field.
+	DefaultSnapshotChanges int
 	// LastErrorValidator is a validator for the "last_error" field. It is called by the builders before save.
 	LastErrorValidator func(string) error
 	// DefaultCreated holds the default value on creation for the "created" field.
@@ -99,6 +107,16 @@ func ByPulledAt(opts ...sql.OrderTermOption) OrderOption {
 // ByChanges orders the results by the changes field.
 func ByChanges(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldChanges, opts...).ToFunc()
+}
+
+// BySnapshotAt orders the results by the snapshot_at field.
+func BySnapshotAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSnapshotAt, opts...).ToFunc()
+}
+
+// BySnapshotChanges orders the results by the snapshot_changes field.
+func BySnapshotChanges(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSnapshotChanges, opts...).ToFunc()
 }
 
 // ByFailedAt orders the results by the failed_at field.

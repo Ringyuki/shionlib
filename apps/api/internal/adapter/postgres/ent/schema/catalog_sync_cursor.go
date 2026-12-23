@@ -22,6 +22,8 @@ func (CatalogSyncCursor) Fields() []ent.Field {
 		field.String("cursor").MaxRuneLen(255).SchemaType(varchar(255)),
 		field.Time("pulled_at").SchemaType(timestamp3).Optional().Nillable(),
 		field.Int("changes").SchemaType(pg("integer")).Default(0),
+		field.Time("snapshot_at").SchemaType(timestamp3).Optional().Nillable(),
+		field.Int("snapshot_changes").SchemaType(pg("integer")).Default(0),
 		field.Time("failed_at").SchemaType(timestamp3).Optional().Nillable(),
 		field.String("last_error").MaxRuneLen(500).SchemaType(varchar(500)).Optional().Nillable(),
 		created(),

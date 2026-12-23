@@ -7649,7 +7649,7 @@
             "type": "integer"
           },
           "cursor": {
-            "description": "Position in the change feed of the source; empty before the first pull",
+            "description": "Position in the change feed of the source; empty until a snapshot was applied",
             "type": "string"
           },
           "developers": {
@@ -7657,7 +7657,7 @@
             "type": "integer"
           },
           "failed_at": {
-            "description": "When a pull failed since the last one that worked",
+            "description": "When a pull or a snapshot failed since the last one that worked",
             "format": "date-time",
             "type": [
               "string",
@@ -7690,8 +7690,16 @@
               "null"
             ]
           },
-          "refresh_seconds": {
-            "description": "Entries that were not synced for this long are fetched again",
+          "snapshot_at": {
+            "description": "When the source took the snapshot all entries were last compared with",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "snapshot_changes": {
+            "description": "Entries that differed from that snapshot and were updated",
             "format": "int64",
             "type": "integer"
           }
@@ -7705,9 +7713,10 @@
           "cursor",
           "pulled_at",
           "changes",
+          "snapshot_at",
+          "snapshot_changes",
           "failed_at",
-          "last_error",
-          "refresh_seconds"
+          "last_error"
         ],
         "type": "object"
       },

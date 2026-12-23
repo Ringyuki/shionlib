@@ -3,6 +3,8 @@ package catalogtest
 import (
 	"cmp"
 	"context"
+	"errors"
+	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -12,6 +14,7 @@ import (
 
 type LinkState struct {
 	LocalID    int
+	Revision   string
 	SyncedAt   *time.Time
 	MissingAt  *time.Time
 	Excluded   *time.Time
@@ -83,7 +86,8 @@ func (s *Store) claim(ref catalog.Ref) *LinkState {
 	return state
 }
 
-func (s *Store) synced(state *LinkState, at time.Time) {
+func (s *Store) synced(state *LinkState, revision string, at time.Time) {
+	state.Revision = revision
 	state.SyncedAt = &at
 	state.MissingAt = nil
 	state.Failures = 0
@@ -122,7 +126,13 @@ func (s *Store) ApplyGame(_ context.Context, source string, record catalog.GameR
 			related = append(related, ref)
 		}
 	}
-	s.synced(state, at)
+	revision := record.Revision
+	for _, relation := range record.Relations {
+		if _, ok := s.links[catalog.Ref{Source: source, Entity: catalog.EntityGame, ExternalID: relation.ExternalID}]; !ok {
+			revision = ""
+		}
+	}
+	s.synced(state, revision, at)
 	return state.LocalID, related, nil
 }
 
@@ -134,7 +144,7 @@ func (s *Store) ApplyDeveloper(_ context.Context, source string, record catalog.
 	}
 	state := s.claim(catalog.Ref{Source: source, Entity: catalog.EntityDeveloper, ExternalID: record.ExternalID})
 	s.Developers[state.LocalID] = record
-	s.synced(state, at)
+	s.synced(state, record.Revision, at)
 	return state.LocalID, nil
 }
 
@@ -146,7 +156,7 @@ func (s *Store) ApplyCharacter(_ context.Context, source string, record catalog.
 	}
 	state := s.claim(catalog.Ref{Source: source, Entity: catalog.EntityCharacter, ExternalID: record.ExternalID})
 	s.Characters[state.LocalID] = record
-	s.synced(state, at)
+	s.synced(state, record.Revision, at)
 	return state.LocalID, nil
 }
 
@@ -251,10 +261,25 @@ func (s *Store) Links(_ context.Context, source string, entity catalog.Entity, e
 	links := map[string]catalog.SourceLink{}
 	for _, externalID := range externalIDs {
 		if state, ok := s.links[catalog.Ref{Source: source, Entity: entity, ExternalID: externalID}]; ok {
-			links[externalID] = catalog.SourceLink{LocalID: state.LocalID, Excluded: state.Excluded != nil, Missing: state.MissingAt != nil}
+			links[externalID] = catalog.SourceLink{LocalID: state.LocalID, Excluded: state.Excluded != nil, Revision: state.Revision, SyncedAt: state.SyncedAt, MissingAt: state.MissingAt}
 		}
 	}
 	return links, nil
+}
+
+func (s *Store) LinkedBefore(_ context.Context, source string, entity catalog.Entity, at time.Time) ([]string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	orders := map[string]int{}
+	for ref, state := range s.links {
+		if ref.Source != source || ref.Entity != entity || state.MissingAt != nil || state.Excluded != nil {
+			continue
+		}
+		if state.SyncedAt == nil || state.SyncedAt.Before(at) {
+			orders[ref.ExternalID] = state.order
+		}
+	}
+	return slices.SortedFunc(maps.Keys(orders), func(a, b string) int { return cmp.Compare(orders[a], orders[b]) }), nil
 }
 
 func (s *Store) RecordFailure(_ context.Context, ref catalog.Ref, reason string, _ time.Time) error {
@@ -265,32 +290,6 @@ func (s *Store) RecordFailure(_ context.Context, ref catalog.Ref, reason string,
 		state.LastError = reason
 	}
 	return nil
-}
-
-func (s *Store) Unscreened(_ context.Context, source string, limit int) ([]catalog.Ref, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	type candidate struct {
-		ref   catalog.Ref
-		state *LinkState
-	}
-	var candidates []candidate
-	for ref, state := range s.links {
-		if ref.Source == source && ref.Entity == catalog.EntityGame && state.ScreenedAt == nil && state.MissingAt == nil && state.Excluded == nil {
-			candidates = append(candidates, candidate{ref: ref, state: state})
-		}
-	}
-	slices.SortFunc(candidates, func(a, b candidate) int {
-		if a.state.Failures != b.state.Failures {
-			return cmp.Compare(a.state.Failures, b.state.Failures)
-		}
-		return cmp.Compare(a.state.order, b.state.order)
-	})
-	refs := make([]catalog.Ref, 0, min(limit, len(candidates)))
-	for _, c := range candidates[:min(limit, len(candidates))] {
-		refs = append(refs, c.ref)
-	}
-	return refs, nil
 }
 
 func (s *Store) GameScreening(_ context.Context, ref catalog.Ref, gameID int) (catalog.Screening, error) {
@@ -310,43 +309,6 @@ func (s *Store) ScreenGame(_ context.Context, ref catalog.Ref, gameID int, hide 
 	}
 	s.claim(ref).ScreenedAt = &at
 	return nil
-}
-
-func (s *Store) Stale(_ context.Context, source string, before time.Time, limit int) ([]catalog.Ref, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	type candidate struct {
-		ref   catalog.Ref
-		state *LinkState
-	}
-	var candidates []candidate
-	for ref, state := range s.links {
-		if ref.Source != source || state.MissingAt != nil || state.Excluded != nil {
-			continue
-		}
-		if state.SyncedAt == nil || state.SyncedAt.Before(before) {
-			candidates = append(candidates, candidate{ref: ref, state: state})
-		}
-	}
-	slices.SortFunc(candidates, func(a, b candidate) int {
-		switch {
-		case a.state.SyncedAt == nil && b.state.SyncedAt != nil:
-			return -1
-		case a.state.SyncedAt != nil && b.state.SyncedAt == nil:
-			return 1
-		case a.state.SyncedAt != nil && !a.state.SyncedAt.Equal(*b.state.SyncedAt):
-			return a.state.SyncedAt.Compare(*b.state.SyncedAt)
-		}
-		return cmp.Compare(a.state.order, b.state.order)
-	})
-	if len(candidates) > limit {
-		candidates = candidates[:limit]
-	}
-	refs := make([]catalog.Ref, len(candidates))
-	for i, c := range candidates {
-		refs[i] = c.ref
-	}
-	return refs, nil
 }
 
 func (s *Store) LocalID(_ context.Context, ref catalog.Ref) (int, bool, error) {
@@ -383,7 +345,18 @@ func (s *Store) SyncState(_ context.Context, source string) (catalog.SyncState, 
 func (s *Store) RecordPull(_ context.Context, source string, changes int, at time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.syncs[source] = catalog.SyncState{PulledAt: &at, Changes: changes}
+	state := s.syncs[source]
+	state.PulledAt, state.Changes, state.FailedAt, state.LastError = &at, changes, nil, nil
+	s.syncs[source] = state
+	return nil
+}
+
+func (s *Store) RecordSnapshot(_ context.Context, source string, takenAt time.Time, changes int, _ time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	state := s.syncs[source]
+	state.SnapshotAt, state.SnapshotChanges, state.FailedAt, state.LastError = &takenAt, changes, nil, nil
+	s.syncs[source] = state
 	return nil
 }
 
@@ -404,7 +377,9 @@ type Source struct {
 	Hits       map[catalog.Entity][]catalog.SearchHit
 	Feed       map[string]catalog.ChangeBatch
 	Expired    map[string]bool
-	Snapshots  map[catalog.Entity]catalog.Snapshot
+	Taken      *catalog.Snapshot
+	Listed     []catalog.Entry
+	ListErr    error
 	Err        error
 	mu         sync.Mutex
 	Requests   []string
@@ -419,7 +394,6 @@ func NewSource(name string) *Source {
 		Hits:       map[catalog.Entity][]catalog.SearchHit{},
 		Feed:       map[string]catalog.ChangeBatch{},
 		Expired:    map[string]bool{},
-		Snapshots:  map[catalog.Entity]catalog.Snapshot{},
 	}
 }
 
@@ -495,22 +469,46 @@ func (s *Source) Changes(_ context.Context, cursor string, _ int) (catalog.Chang
 	return batch, nil
 }
 
-func (s *Source) Snapshot(_ context.Context, entity catalog.Entity) (catalog.Snapshot, error) {
-	s.record("snapshot:" + string(entity))
+func (s *Source) Snapshot(context.Context) (catalog.Snapshot, error) {
+	s.record("snapshot")
 	if s.Err != nil {
 		return catalog.Snapshot{}, s.Err
 	}
-	snapshot, ok := s.Snapshots[entity]
-	if !ok {
-		return catalog.Snapshot{}, catalog.ErrNotFound
+	if s.Taken == nil {
+		return catalog.Snapshot{}, errors.New("no snapshot taken yet")
 	}
-	return snapshot, nil
+	return *s.Taken, nil
+}
+
+func (s *Source) SnapshotEntries(_ context.Context, entity catalog.Entity, read func(catalog.Entry) error) error {
+	s.record("entries:" + string(entity))
+	for _, entry := range s.Listed {
+		if entityOf(entry) != entity {
+			continue
+		}
+		if err := read(entry); err != nil {
+			return err
+		}
+	}
+	return s.ListErr
+}
+
+func entityOf(entry catalog.Entry) catalog.Entity {
+	switch {
+	case entry.Game != nil:
+		return catalog.EntityGame
+	case entry.Developer != nil:
+		return catalog.EntityDeveloper
+	default:
+		return catalog.EntityCharacter
+	}
 }
 
 type Queue struct {
-	mu   sync.Mutex
-	Jobs []catalog.ImportJob
-	Err  error
+	mu        sync.Mutex
+	Jobs      []catalog.ImportJob
+	Snapshots []catalog.SnapshotJob
+	Err       error
 }
 
 func (q *Queue) Enqueue(_ context.Context, job interface{ Kind() string }) error {
@@ -519,8 +517,11 @@ func (q *Queue) Enqueue(_ context.Context, job interface{ Kind() string }) error
 	if q.Err != nil {
 		return q.Err
 	}
-	if imported, ok := job.(catalog.ImportJob); ok {
-		q.Jobs = append(q.Jobs, imported)
+	switch job := job.(type) {
+	case catalog.ImportJob:
+		q.Jobs = append(q.Jobs, job)
+	case catalog.SnapshotJob:
+		q.Snapshots = append(q.Snapshots, job)
 	}
 	return nil
 }

@@ -60,7 +60,9 @@ export async function changeCatalog(api: ApiClient, change: CatalogChange): Prom
     const synced = await api.post('/admin/catalog/sources/{source}/sync', {
       params: { path: { source: change.source } },
     })
-    return { kind: 'synced', changes: synced.changes }
+    return synced.cursor === ''
+      ? { kind: 'comparing' }
+      : { kind: 'synced', changes: synced.changes }
   }
   const imported = await api.post('/admin/catalog/import', {
     body: { source: change.source, entity: change.entity, external_id: change.externalId },

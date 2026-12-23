@@ -92,6 +92,11 @@ const (
 	RelationSAME_UNIVERSE        Relation = "SAME_UNIVERSE"
 	RelationDIFFERENT_ADAPTATION Relation = "DIFFERENT_ADAPTATION"
 	RelationEXPANSION            Relation = "EXPANSION"
+	RelationFAN_DISC             Relation = "FAN_DISC"
+	RelationMAIN_GAME            Relation = "MAIN_GAME"
+	RelationREMAKE               Relation = "REMAKE"
+	RelationORIGINAL             Relation = "ORIGINAL"
+	RelationSAME_SERIES          Relation = "SAME_SERIES"
 )
 
 func (r Relation) String() string {
@@ -101,7 +106,7 @@ func (r Relation) String() string {
 // RelationValidator is a validator for the "relation" field enum values. It is called by the builders before save.
 func RelationValidator(r Relation) error {
 	switch r {
-	case RelationSEQUEL, RelationPREQUEL, RelationSIDE_STORY, RelationMAIN_STORY, RelationVARIANT, RelationMAIN_VERSION, RelationCOLLECTION, RelationCOLLECTED_WORK, RelationSAME_UNIVERSE, RelationDIFFERENT_ADAPTATION, RelationEXPANSION:
+	case RelationSEQUEL, RelationPREQUEL, RelationSIDE_STORY, RelationMAIN_STORY, RelationVARIANT, RelationMAIN_VERSION, RelationCOLLECTION, RelationCOLLECTED_WORK, RelationSAME_UNIVERSE, RelationDIFFERENT_ADAPTATION, RelationEXPANSION, RelationFAN_DISC, RelationMAIN_GAME, RelationREMAKE, RelationORIGINAL, RelationSAME_SERIES:
 		return nil
 	default:
 		return fmt.Errorf("gamerelation: invalid enum value for relation field: %q", r)

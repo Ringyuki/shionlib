@@ -15,7 +15,8 @@ type Source interface {
 
 type ChangeFeed interface {
 	Changes(ctx context.Context, cursor string, limit int) (ChangeBatch, error)
-	Snapshot(ctx context.Context, entity Entity) (Snapshot, error)
+	Snapshot(ctx context.Context) (Snapshot, error)
+	SnapshotEntries(ctx context.Context, entity Entity, read func(Entry) error) error
 }
 
 type Store interface {
@@ -28,17 +29,17 @@ type Store interface {
 	Excluded(ctx context.Context, ref Ref) (bool, error)
 	ExcludedEntries(ctx context.Context, offset, limit int) ([]ExcludedEntry, int, error)
 	RecordFailure(ctx context.Context, ref Ref, reason string, at time.Time) error
-	Stale(ctx context.Context, source string, before time.Time, limit int) ([]Ref, error)
-	Unscreened(ctx context.Context, source string, limit int) ([]Ref, error)
 	GameScreening(ctx context.Context, ref Ref, gameID int) (Screening, error)
 	ScreenGame(ctx context.Context, ref Ref, gameID int, hide bool, at time.Time) error
 	LocalID(ctx context.Context, ref Ref) (int, bool, error)
 	Links(ctx context.Context, source string, entity Entity, externalIDs []string) (map[string]SourceLink, error)
+	LinkedBefore(ctx context.Context, source string, entity Entity, at time.Time) ([]string, error)
 	Cursor(ctx context.Context, source string) (string, error)
 	SaveCursor(ctx context.Context, source, cursor string) error
 	SyncState(ctx context.Context, source string) (SyncState, error)
 	RecordPull(ctx context.Context, source string, changes int, at time.Time) error
 	RecordPullFailure(ctx context.Context, source, reason string, at time.Time) error
+	RecordSnapshot(ctx context.Context, source string, takenAt time.Time, changes int, at time.Time) error
 	LinkCounts(ctx context.Context, source string) (LinkCounts, error)
 }
 
