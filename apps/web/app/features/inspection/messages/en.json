@@ -70,6 +70,7 @@
     "unreadable": "Unreadable",
     "earlier": "{check, select, released {The virus scan flagged this file; an administrator reviewed and released it} pending {The check has not finished yet} other {Passed the check when it was uploaded}}",
     "clean": "The virus scan found no threats",
-    "incomplete": "7-Zip does not support the compression method, so the scan is incomplete"
+    "incomplete": "7-Zip does not support the compression method, so the scan is incomplete",
+    "scanBrief": "{outcome, select, clean {No threats found} incomplete {Not fully scanned} other {Passed when uploaded}}"
   }
 }

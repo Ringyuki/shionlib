@@ -11,7 +11,6 @@ import { useFormatter, useTranslations } from 'use-intl'
 import { CatalogCorrection } from '~/shared/ui/catalog-attribution'
 import { groupStaff, type GameDetails } from '../game'
 import { GameIntro } from './game-intro'
-import { GameRelations } from './game-relations'
 import { GameScreenshots } from './game-screenshots'
 import { GameTags } from './game-tags'
 
@@ -19,7 +18,6 @@ export function GameInfo({ details, entry }: { details: GameDetails; entry: numb
   const tags = details.tags ?? []
   const staff = groupStaff(details.staffs ?? [])
   const images = details.images ?? []
-  const relations = details.relations_from ?? []
   const extra = details.extra_info ?? []
   const links = details.link ?? []
   const t = useTranslations('game.info')
@@ -38,7 +36,6 @@ export function GameInfo({ details, entry }: { details: GameDetails; entry: numb
           </DescriptionList>
         </Section>
       )}
-      {relations.length > 0 && <GameRelations relations={relations} />}
       {extra.length > 0 && (
         <Section title={t('extra')}>
           <DescriptionList orientation="horizontal">

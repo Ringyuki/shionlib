@@ -70,6 +70,7 @@
     "unreadable": "読み取り不可",
     "earlier": "{check, select, released {ウイルススキャンで検出されましたが、管理者が確認のうえ公開しました} pending {チェックはまだ完了していません} other {アップロード時のチェックに合格しています}}",
     "clean": "ウイルススキャンで脅威は見つかりませんでした",
-    "incomplete": "7-Zip が対応していない圧縮方式のため、スキャンは完全ではありません"
+    "incomplete": "7-Zip が対応していない圧縮方式のため、スキャンは完全ではありません",
+    "scanBrief": "{outcome, select, clean {脅威は検出されていません} incomplete {一部をスキャンできていません} other {アップロード時に確認済み}}"
   }
 }

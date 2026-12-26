@@ -2,6 +2,7 @@ package download_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/Ringyuki/shionlib/apps/api/internal/actor"
@@ -91,4 +92,27 @@ func TestInspectionsAreThoseOfTheFilesTheViewerMaySee(t *testing.T) {
 	}
 	_, err := f.details.Inspections(ctx, other, 999)
 	expectCode(t, err, download.ErrResourceNotFound)
+}
+
+func TestGameInspectionsAreThoseOfTheResourcesTheGameLists(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture()
+	published := f.repo.SeedResource(download.Resource{GameID: 10, CreatorID: owner.UserID, PublishedAt: ptr(now)})
+	f.repo.SeedFile(download.File{ResourceID: published.ID, Name: "game.7z", Status: download.FileInObjectStore, CreatorID: owner.UserID, InspectionID: ptr(7)})
+	f.repo.SeedFile(download.File{ResourceID: published.ID, Name: "new.7z", Status: download.FileOnServer, CreatorID: owner.UserID, InspectionID: ptr(8)})
+	pending := f.repo.SeedResource(download.Resource{GameID: 10, CreatorID: owner.UserID})
+	f.repo.SeedFile(download.File{ResourceID: pending.ID, Name: "pending.7z", Status: download.FileInObjectStore, CreatorID: owner.UserID, InspectionID: ptr(9)})
+	elsewhere := f.repo.SeedResource(download.Resource{GameID: 11, CreatorID: owner.UserID, PublishedAt: ptr(now)})
+	f.repo.SeedFile(download.File{ResourceID: elsewhere.ID, Name: "other.7z", Status: download.FileInObjectStore, CreatorID: owner.UserID, InspectionID: ptr(10)})
+	if got, err := f.details.GameInspections(ctx, other, 10); err != nil || !slices.Equal(got, []int{7}) {
+		t.Fatalf("a visitor gets those of the published resources: %v %v", got, err)
+	}
+	got, err := f.details.GameInspections(ctx, owner, 10)
+	slices.Sort(got)
+	if err != nil || !slices.Equal(got, []int{7, 8, 9}) {
+		t.Fatalf("the uploader also gets those still being processed: %v %v", got, err)
+	}
+	if got, err := f.details.GameInspections(ctx, other, 999); err != nil || got == nil || len(got) != 0 {
+		t.Fatalf("a game without resources has none: %v %v", got, err)
+	}
 }

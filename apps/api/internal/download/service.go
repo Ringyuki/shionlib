@@ -81,23 +81,30 @@ func (s *Service) GameResources(ctx context.Context, viewer actor.Actor, gameID 
 	if err != nil {
 		return nil, err
 	}
-	visible := make([]GameResource, 0, len(resources))
-	for _, resource := range resources {
-		if !resource.VisibleTo(viewer.UserID) {
-			continue
-		}
-		resource.Files = slices.DeleteFunc(resource.Files, func(f GameFile) bool {
-			return f.Status != FileInObjectStore && f.CreatorID != viewer.UserID
-		})
-		if len(resource.Files) > 0 {
-			resource.Awaited = resource.awaiting(IncompleteSetTimeout.Read(s.settings))
-			visible = append(visible, resource)
-		}
+	visible := listedFor(viewer.UserID, resources)
+	for i, resource := range visible {
+		visible[i].Awaited = resource.awaiting(IncompleteSetTimeout.Read(s.settings))
 	}
 	if err := countComments(ctx, s.comments, visible); err != nil {
 		return nil, err
 	}
 	return visible, nil
+}
+
+func listedFor(viewerID int, resources []GameResource) []GameResource {
+	listed := make([]GameResource, 0, len(resources))
+	for _, resource := range resources {
+		if !resource.VisibleTo(viewerID) {
+			continue
+		}
+		resource.Files = slices.DeleteFunc(resource.Files, func(f GameFile) bool {
+			return f.Status != FileInObjectStore && f.CreatorID != viewerID
+		})
+		if len(resource.Files) > 0 {
+			listed = append(listed, resource)
+		}
+	}
+	return listed
 }
 
 func (s *Service) Releases(ctx context.Context, viewer actor.Actor, page Page) ([]Release, int, error) {

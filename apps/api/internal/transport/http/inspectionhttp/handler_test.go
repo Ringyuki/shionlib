@@ -96,6 +96,24 @@ func TestOfResourceReturnsWhatTheChecksFound(t *testing.T) {
 	f.server.Expect(f.server.Do(apitest.Request{Method: http.MethodGet, Path: "/inspection/resource/0"}), http.StatusUnprocessableEntity, 100101)
 }
 
+func TestOfGameReturnsWhatTheChecksFoundInItsResources(t *testing.T) {
+	f := setup(t)
+	recorded := f.record(t)
+	f.resources.Games = map[int][]int{10: {recorded.ID}}
+	listed := f.server.Do(apitest.Request{Method: http.MethodGet, Path: "/inspection/game/10"})
+	f.server.Expect(listed, http.StatusOK, 0)
+	alone := f.server.Do(apitest.Request{Method: http.MethodGet, Path: "/inspection/resource/" + itoa(f.resource)})
+	if string(listed.Data) != string(alone.Data) {
+		t.Fatalf("unexpected body %s", listed.Data)
+	}
+	empty := f.server.Do(apitest.Request{Method: http.MethodGet, Path: "/inspection/game/11"})
+	f.server.Expect(empty, http.StatusOK, 0)
+	if string(empty.Data) != `[]` {
+		t.Fatalf("unexpected body %s", empty.Data)
+	}
+	f.server.Expect(f.server.Do(apitest.Request{Method: http.MethodGet, Path: "/inspection/game/0"}), http.StatusUnprocessableEntity, 100101)
+}
+
 func TestEntriesListsOneLevelAtATime(t *testing.T) {
 	f := setup(t)
 	recorded := f.record(t)

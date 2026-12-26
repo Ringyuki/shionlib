@@ -20,8 +20,23 @@ func NewService(repo Repository, resources Resources) *Service {
 
 func (s *Service) OfResource(ctx context.Context, viewer actor.Actor, resourceID int) ([]View, error) {
 	ids, err := s.resources.Inspections(ctx, viewer, resourceID)
-	if err != nil || len(ids) == 0 {
+	if err != nil {
 		return []View{}, err
+	}
+	return s.views(ctx, ids)
+}
+
+func (s *Service) OfGame(ctx context.Context, viewer actor.Actor, gameID int) ([]View, error) {
+	ids, err := s.resources.GameInspections(ctx, viewer, gameID)
+	if err != nil {
+		return []View{}, err
+	}
+	return s.views(ctx, ids)
+}
+
+func (s *Service) views(ctx context.Context, ids []int) ([]View, error) {
+	if len(ids) == 0 {
+		return []View{}, nil
 	}
 	found, err := s.repo.ByIDs(ctx, ids)
 	if err != nil {

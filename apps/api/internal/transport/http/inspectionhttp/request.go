@@ -4,6 +4,10 @@ type resourceInspectionsInput struct {
 	ResourceID int `path:"resource_id" minimum:"1"`
 }
 
+type gameInspectionsInput struct {
+	GameID int `path:"game_id" minimum:"1"`
+}
+
 type inspectionEntriesInput struct {
 	ID       int `path:"id" minimum:"1"`
 	ParentID int `query:"parent_id" minimum:"0" doc:"The folder, archive or disc image whose entries are listed; left out for the top level"`

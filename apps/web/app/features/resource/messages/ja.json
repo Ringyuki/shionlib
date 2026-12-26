@@ -4,13 +4,11 @@
   "list": {
     "filters": "絞り込み",
     "group": {
-      "kind": "種類",
       "language": "言語",
       "translation": "翻訳",
       "platform": "プラットフォーム"
     },
     "kind": {
-      "game": "ゲーム",
       "patch": "パッチ",
       "save": "フルコンプセーブ"
     },
@@ -28,8 +26,9 @@
   },
   "moyu": {
     "open": "KUN Visual Novel Patch で{name}を見る",
-    "go": "ダウンロードページへ",
-    "credit": "パッチとフルコンプセーブは <site>KUN Visual Novel Patch</site> のものです"
+    "credit": "パッチとフルコンプセーブは <site>KUN Visual Novel Patch</site> のものです",
+    "all": "全 {total, number} 件を表示",
+    "label": "パッチとフルコンプセーブ"
   },
   "downloads": "{count, number} 回ダウンロード",
   "comments": "コメント {count, number} 件",
@@ -73,7 +72,6 @@
   "replaceFile": "ファイルを差し替え",
   "replaceDescription": "アップロードが終わると、新しいファイルで {name} を差し替えます",
   "replaceReason": "差し替えの理由",
-  "fileActions": "ファイルの操作",
   "renameFile": "名前を変更",
   "renameFileTitle": "ファイル名を変更",
   "fileName": "ファイル名",
@@ -437,6 +435,10 @@
       "base": "元のファイル：{name}",
       "patch": "パッチ：{name}（{size}）"
     }
+  },
+  "card": {
+    "contents": "ファイル {files, number} 件{discs, plural, =0 {} other {、ディスクイメージ # 件を含む}}",
+    "unpacked": "展開後 {size}"
   },
   "seo": {
     "edition": "{languages}版",

@@ -2,9 +2,9 @@ import { DataList, Stack } from '@hina-ui/react'
 import { useLocale, useTranslations } from 'use-intl'
 import { GameCard, gameCardMin, type GameSummary } from '~/features/game'
 import { sitePaths } from '~/features/shell'
+import { SectionHeader } from '~/shared/ui/section-header'
 import type { Block } from '../home'
 import { BlockFailure } from './block-failure'
-import { SectionHeader } from './section-header'
 
 export function HotGames({ block }: { block: Block<GameSummary[]> }) {
   const t = useTranslations('home')

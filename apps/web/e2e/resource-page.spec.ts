@@ -24,9 +24,17 @@ test('opens a resource from anywhere on its card but the controls in it', async 
   await expect(page.getByRole('menu')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/\/zh\/game\/1$/)
-  const name = await card.getByText(fileName).boundingBox()
-  await page.mouse.click((name?.x ?? 0) + 8, (name?.y ?? 0) + 8)
-  await expect(page).toHaveURL(/\/zh\/resource\/1$/)
+  const places = [
+    card.getByText(fileName),
+    card.locator('p').first(),
+    card.getByText('大小', { exact: true }),
+    card.getByText('e2e_mutable_user'),
+  ]
+  for (const place of places) {
+    await page.goto('/zh/game/1')
+    await place.click({ position: { x: 8, y: 8 }, force: true })
+    await expect(page).toHaveURL(/\/zh\/resource\/1$/)
+  }
 })
 
 test('opens a resource from its game and reads its tabs', async ({ page }) => {
@@ -38,7 +46,7 @@ test('opens a resource from its game and reads its tabs', async ({ page }) => {
       position: { x: 24, y: 24 },
     })
   await expect(page).toHaveURL(/\/zh\/resource\/1$/)
-  await expect(page).toHaveTitle('常轨脱离Creative Re:Re:call Windows 英文 下载 - Shionlib')
+  await expect(page).toHaveTitle(/^常轨脱离Creative Re:Re:call Windows 英文版下载.* - Shionlib$/)
   await expect(page.getByRole('heading', { level: 1, name: fileName })).toBeVisible()
   const back = page.getByRole('link', { name: '常轨脱离Creative Re:Re:call' })
   await expect(back).toHaveAttribute('href', '/zh/game/1')

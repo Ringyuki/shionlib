@@ -4,9 +4,9 @@ import { useLocale, useTranslations } from 'use-intl'
 import { GameCard, gameCardMin, sortedGamesPath, type GameSummary } from '~/features/game'
 import { sitePaths } from '~/features/shell'
 import { Button } from '~/shared/ui/button'
+import { SectionHeader } from '~/shared/ui/section-header'
 import type { Block } from '../home'
 import { BlockFailure } from './block-failure'
-import { SectionHeader } from './section-header'
 
 export function RecentResources({ block }: { block: Block<GameSummary[]> }) {
   const t = useTranslations('home')

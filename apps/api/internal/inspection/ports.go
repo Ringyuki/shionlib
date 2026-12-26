@@ -27,6 +27,7 @@ type Repository interface {
 
 type Resources interface {
 	Inspections(ctx context.Context, viewer actor.Actor, resourceID int) ([]int, error)
+	GameInspections(ctx context.Context, viewer actor.Actor, gameID int) ([]int, error)
 }
 
 type PreviewStore interface {

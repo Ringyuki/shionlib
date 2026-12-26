@@ -6,6 +6,7 @@ import {
   integrityOf,
   nameEncoding,
   scanLimitMegabytes,
+  scanOutcome,
   scanVerdict,
   scanned,
   volumesOf,
@@ -83,5 +84,22 @@ describe('disc facts', () => {
     expect(discFormat({ format: 'udf' })).toBe('udf')
     expect(discFormat({ format: 'audio' })).toBe('audio')
     expect(discFormat({ format: '' })).toBe('unknown')
+  })
+})
+
+describe('scanOutcome', () => {
+  it('says in one word what the scan came to', () => {
+    const { archive } = inspection(1)
+    expect(scanOutcome(inspection(1))).toBe('clean')
+    expect(scanOutcome(inspection(1, { archive: { ...archive, unsupported: true } }))).toBe(
+      'incomplete',
+    )
+    expect(scanOutcome(undefined)).toBe('earlier')
+    expect(scanOutcome(inspection(1, scanOf({ at: null })))).toBe('earlier')
+    expect(
+      scanOutcome(
+        inspection(1, scanOf({ detections: [{ path: 'game.exe', signature: 'Win.Test' }] })),
+      ),
+    ).toBeUndefined()
   })
 })

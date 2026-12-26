@@ -3320,6 +3320,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/inspection/game/{game_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the checks found in the files of every download resource a game lists */
+        get: operations["inspection.ofGame"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inspection/resource/{resource_id}": {
         parameters: {
             query?: never;
@@ -19914,6 +19931,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvelopeInspectionTextDTO"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    "inspection.ofGame": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "shionlib-auth-stale"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeListInspectionDTO"];
                 };
             };
             /** @description Error */

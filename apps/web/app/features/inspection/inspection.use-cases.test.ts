@@ -6,6 +6,7 @@ import {
   chosenInspection,
   loadContents,
   loadEntryPage,
+  loadGameInspections,
   loadImagePreview,
   loadInspections,
   loadTextPreview,
@@ -27,6 +28,19 @@ describe('loadInspections', () => {
     const fake = fakeApi().on('get', '/inspection/resource/{resource_id}', null)
     await expect(loadInspections(fake.api, 31)).resolves.toEqual([])
     expect(new URL(fake.requests[0]?.url ?? '').pathname).toBe('/inspection/resource/31')
+  })
+})
+
+describe('loadGameInspections', () => {
+  it('reads those of every resource of a game, and none when they cannot be read', async () => {
+    const fake = fakeApi().on('get', '/inspection/game/{game_id}', [inspection(3)])
+    await expect(loadGameInspections(fake.api, 962)).resolves.toEqual([inspection(3)])
+    expect(new URL(fake.requests[0]?.url ?? '').pathname).toBe('/inspection/game/962')
+    const refused = fakeApi().fail('get', '/inspection/game/{game_id}', 500, {
+      code: 500,
+      message: 'failed',
+    })
+    await expect(loadGameInspections(refused.api, 962)).resolves.toEqual([])
   })
 })
 

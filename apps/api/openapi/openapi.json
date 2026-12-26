@@ -42104,6 +42104,56 @@
         ]
       }
     },
+    "/inspection/game/{game_id}": {
+      "get": {
+        "operationId": "inspection.ofGame",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeListInspectionDTO"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "shionlib-auth-stale": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What the checks found in the files of every download resource a game lists",
+        "tags": [
+          "inspection"
+        ]
+      }
+    },
     "/inspection/resource/{resource_id}": {
       "get": {
         "operationId": "inspection.ofResource",

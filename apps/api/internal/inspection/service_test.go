@@ -47,6 +47,23 @@ func TestOfResourceReportsAResourceTheViewerCannotSee(t *testing.T) {
 	}
 }
 
+func TestOfGameListsTheInspectionsOfTheResourcesTheGameLists(t *testing.T) {
+	f := newFixture()
+	first, second := f.record(t, discArchive()), f.record(t, discArchive())
+	f.resources.Games = map[int][]int{10: {second.ID, first.ID}}
+	views, err := f.service().OfGame(context.Background(), visitor, 10)
+	if err != nil || len(views) != 2 || views[0].ID != second.ID || len(views[1].Discs) != 1 {
+		t.Fatalf("views: %+v %v", views, err)
+	}
+	if views, err := f.service().OfGame(context.Background(), visitor, 11); err != nil || views == nil || len(views) != 0 {
+		t.Fatalf("a game without inspections: %+v %v", views, err)
+	}
+	f.resources.Err = errors.New("unreachable")
+	if _, err := f.service().OfGame(context.Background(), visitor, 10); !errors.Is(err, f.resources.Err) {
+		t.Fatalf("of game: %v", err)
+	}
+}
+
 func TestChildrenAndSearchReadAVisibleInspection(t *testing.T) {
 	f := newFixture()
 	recorded := f.record(t, discArchive())

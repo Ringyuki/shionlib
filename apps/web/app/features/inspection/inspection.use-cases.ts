@@ -1,4 +1,5 @@
 import type { ApiClient } from '~/shared/api/client'
+import { ApiError } from '~/shared/api/error'
 import {
   branchKey,
   entryPageSize,
@@ -16,6 +17,20 @@ export async function loadInspections(api: ApiClient, resourceId: number): Promi
     params: { path: { resource_id: resourceId } },
   })
   return inspections ?? []
+}
+
+export async function loadGameInspections(api: ApiClient, gameId: number): Promise<Inspection[]> {
+  try {
+    const inspections = await api.get('/inspection/game/{game_id}', {
+      params: { path: { game_id: gameId } },
+    })
+    return inspections ?? []
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return []
+    }
+    throw error
+  }
 }
 
 export async function loadEntryPage(api: ApiClient, request: WantedPage): Promise<EntryPage> {

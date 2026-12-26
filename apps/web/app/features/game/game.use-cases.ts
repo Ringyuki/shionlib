@@ -1,6 +1,8 @@
 import type { ApiClient } from '~/shared/api/client'
 import { worksPageSize, type GameHeader, type Works, type WorksOf } from './game'
-import { orderQuery, type GameOrder } from './game-order'
+import { ApiError } from '~/shared/api/error'
+import { firstOrder, orderQuery, type GameOrder } from './game-order'
+import { relatedWorksRead, type DeveloperWorks } from './game-related'
 import { bangumiScore, scoreSites, vndbScore, type Scores } from './game-score'
 
 export const scoreDeadline = 2000
@@ -60,6 +62,35 @@ export async function loadWorks(
     },
   })
   return { games: found.items ?? [], total: found.meta.totalItems, page, order }
+}
+
+export async function loadDeveloperWorks(
+  api: ApiClient,
+  gameId: number,
+): Promise<DeveloperWorks | undefined> {
+  try {
+    const { developers } = await api.get('/game/{id}/header', { params: { path: { id: gameId } } })
+    const developer = developers?.[0]?.developer
+    if (developer === undefined) {
+      return undefined
+    }
+    const found = await api.get('/game/list', {
+      params: {
+        query: {
+          developer_id: developer.id,
+          page: 1,
+          pageSize: relatedWorksRead,
+          ...orderQuery(firstOrder),
+        },
+      },
+    })
+    return { developer: { id: developer.id, name: developer.name }, games: found.items ?? [] }
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return undefined
+    }
+    throw error
+  }
 }
 
 function worksQuery(of: WorksOf) {

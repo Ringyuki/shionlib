@@ -58,7 +58,6 @@
     "tags": "タグ",
     "staff": "スタッフ",
     "screenshots": "スクリーンショット",
-    "relations": "関連作品",
     "extra": "その他の情報",
     "links": "関連リンク",
     "screenshot": "スクリーンショット",
@@ -102,6 +101,15 @@
     "hot": "人気順",
     "views": "閲覧数順",
     "downloads": "ダウンロード数順"
+  },
+  "rail": {
+    "previous": "前へ",
+    "next": "次へ"
+  },
+  "related": {
+    "relations": "関連作品",
+    "works": "{developer} の他の作品",
+    "allWorks": "すべての作品"
   },
   "seo": {
     "record": "{title} Galgame 情報",

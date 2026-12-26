@@ -44,13 +44,7 @@ export function ResourceTags({ resource, size = 'sm' }: ResourceTagsProps) {
         </Tag>
       )}
       {creditsOf(resource).map(translator => (
-        <Chip
-          key={translator.id}
-          asChild
-          variant="outline"
-          size={size === 'lg' ? 'md' : 'sm'}
-          className="pointer-events-auto"
-        >
+        <Chip key={translator.id} asChild variant="outline" size={size === 'lg' ? 'md' : 'sm'}>
           <Link to={translatorPath(locale, translator.id)} prefetch="intent">
             {translator.name}
           </Link>

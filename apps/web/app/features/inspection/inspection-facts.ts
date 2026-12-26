@@ -56,6 +56,18 @@ export function scanVerdict(inspection: Pick<Inspection, 'scan'>): ScanVerdict {
   return inspection.scan.cleared_at === null ? 'held' : 'cleared'
 }
 
+export type ScanOutcome = 'clean' | 'incomplete' | 'earlier'
+
+export function scanOutcome(inspection: Inspection | undefined): ScanOutcome | undefined {
+  if (inspection === undefined || !scanned(inspection)) {
+    return 'earlier'
+  }
+  if (scanVerdict(inspection) !== 'clean') {
+    return undefined
+  }
+  return inspection.archive.unsupported ? 'incomplete' : 'clean'
+}
+
 export function integrityOf(inspection: Pick<Inspection, 'verified' | 'archive'>): Integrity {
   if (inspection.verified) {
     return 'verified'

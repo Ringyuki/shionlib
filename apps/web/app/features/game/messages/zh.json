@@ -58,7 +58,6 @@
     "tags": "标签",
     "staff": "Staff",
     "screenshots": "截图",
-    "relations": "关联作品",
     "extra": "其他信息",
     "links": "相关链接",
     "screenshot": "游戏截图",
@@ -102,6 +101,15 @@
     "hot": "热度最高",
     "views": "浏览最多",
     "downloads": "下载最多"
+  },
+  "rail": {
+    "previous": "上一组",
+    "next": "下一组"
+  },
+  "related": {
+    "relations": "关联作品",
+    "works": "{developer} 的其他作品",
+    "allWorks": "全部作品"
   },
   "seo": {
     "record": "{title} Galgame 资料",

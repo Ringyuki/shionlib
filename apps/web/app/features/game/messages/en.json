@@ -58,7 +58,6 @@
     "tags": "Tags",
     "staff": "Staff",
     "screenshots": "Screenshots",
-    "relations": "Related games",
     "extra": "More details",
     "links": "Links",
     "screenshot": "Screenshot",
@@ -102,6 +101,15 @@
     "hot": "Hottest",
     "views": "Most viewed",
     "downloads": "Most downloaded"
+  },
+  "rail": {
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "related": {
+    "relations": "Related games",
+    "works": "Other games by {developer}",
+    "allWorks": "All games"
   },
   "seo": {
     "record": "{title} - Galgame information",

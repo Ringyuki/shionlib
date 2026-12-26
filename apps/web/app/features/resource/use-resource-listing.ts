@@ -9,18 +9,16 @@ import {
   pick,
   type ListFilter,
   type ListSort,
-  type MoyuEntry,
 } from './resource-listing'
 
-export function useResourceListing(resources: readonly Resource[], entries: readonly MoyuEntry[]) {
+export function useResourceListing(resources: readonly Resource[]) {
   const [chosen, setFilter] = useState<ListFilter>(noFilter)
   const [sort, setSort] = useState<ListSort>('updated')
-  const items = listOf(resources, entries)
+  const items = listOf(resources)
   const tools = items.length >= listToolsFrom
   const groups = tools ? filterGroups(items) : []
   const filter = offered(chosen, groups)
   return {
-    total: items.length,
     tools,
     groups,
     filter,

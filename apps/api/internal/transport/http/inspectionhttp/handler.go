@@ -30,6 +30,7 @@ func NewHandler(service *inspection.Service, previews *inspection.PreviewService
 
 func (h *Handler) Register(api *httpapi.API) {
 	httpapi.Register(api, httpapi.Route{ID: "inspection.ofResource", Method: http.MethodGet, Path: "/inspection/resource/{resource_id}", Summary: "What the checks found in the files of a download resource", Tags: tags}, h.ofResource)
+	httpapi.Register(api, httpapi.Route{ID: "inspection.ofGame", Method: http.MethodGet, Path: "/inspection/game/{game_id}", Summary: "What the checks found in the files of every download resource a game lists", Tags: tags}, h.ofGame)
 	httpapi.Register(api, httpapi.Route{ID: "inspection.entries", Method: http.MethodGet, Path: "/inspection/{id}/entries", Summary: "List the entries inside a folder, archive or disc image of an inspected file", Tags: tags}, h.entries)
 	httpapi.Register(api, httpapi.Route{ID: "inspection.search", Method: http.MethodGet, Path: "/inspection/{id}/search", Summary: "Find files of an inspected file by name", Tags: tags}, h.search)
 	httpapi.Register(api, httpapi.Route{ID: "inspection.text", Method: http.MethodGet, Path: "/inspection/entry/{entry_id}/text", Summary: "The bytes of a text file kept for preview", Tags: tags}, h.text)
@@ -41,11 +42,15 @@ func (h *Handler) ofResource(ctx context.Context, in *resourceInspectionsInput) 
 	if err != nil {
 		return nil, err
 	}
-	items := make([]inspectionDTO, len(views))
-	for i, view := range views {
-		items[i] = toInspectionDTO(view)
+	return response.OK(ctx, h.resp, toInspectionDTOs(views)), nil
+}
+
+func (h *Handler) ofGame(ctx context.Context, in *gameInspectionsInput) (*response.Output[[]inspectionDTO], error) {
+	views, err := h.service.OfGame(ctx, actor.From(ctx), in.GameID)
+	if err != nil {
+		return nil, err
 	}
-	return response.OK(ctx, h.resp, items), nil
+	return response.OK(ctx, h.resp, toInspectionDTOs(views)), nil
 }
 
 func (h *Handler) entries(ctx context.Context, in *inspectionEntriesInput) (*response.Output[response.Page[inspectionEntryDTO]], error) {
