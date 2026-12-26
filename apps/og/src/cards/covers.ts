@@ -7,7 +7,6 @@ export function showable(cover: Cover): boolean {
 }
 
 export function coverOf(covers: Cover[]): ShownCover | undefined {
-  const candidates = covers.filter(showable)
-  const chosen = candidates.find(cover => cover.type === 'pkgfront') ?? candidates[0]
+  const chosen = covers.find(showable)
   return chosen && { src: chosen.url, dims: chosen.dims, masked: chosen.masked }
 }

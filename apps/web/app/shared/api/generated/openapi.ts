@@ -19298,6 +19298,8 @@ export interface operations {
                 "filter[end_date]"?: string;
                 /** @description Which games are listed by their resources, whatever the viewer's setting: any also lists games without resources, as when picking a game to upload to, and required lists only games that have one; the viewer's setting decides when omitted */
                 resources?: "any" | "required";
+                /** @description Only games one of whose developers has a game with a public resource, this game or another */
+                "filter[developer_has_resources]"?: boolean;
             };
             header?: never;
             path?: never;

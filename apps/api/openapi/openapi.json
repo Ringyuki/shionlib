@@ -41079,6 +41079,16 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "description": "Only games one of whose developers has a game with a public resource, this game or another",
+            "explode": false,
+            "in": "query",
+            "name": "filter[developer_has_resources]",
+            "schema": {
+              "description": "Only games one of whose developers has a game with a public resource, this game or another",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

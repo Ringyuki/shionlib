@@ -45,8 +45,8 @@ describe('gameTitle', () => {
 })
 
 describe('primaryCover', () => {
-  it('prefers the package front', () => {
-    expect(primaryCover({ covers: [cover('dig', 'a'), cover('pkgfront', 'b')] })?.url).toBe('b')
+  it('is the first cover, the one the catalog source shows, whatever its type', () => {
+    expect(primaryCover({ covers: [cover('dig', 'a'), cover('pkgfront', 'b')] })?.url).toBe('a')
   })
 
   it('handles games without covers', () => {

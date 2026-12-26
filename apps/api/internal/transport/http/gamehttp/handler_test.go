@@ -103,14 +103,14 @@ func TestListShapeAndFilters(t *testing.T) {
 	}
 
 	query := "/game/list?page=1&pageSize=100&developer_id=5&filter[tags][]=a&filter[tags][]=b&filter[exclude_tags][]=c&filter[years][]=2020&filter[months][]=3" +
-		"&filter[platforms][]=win&filter[sort_by]=hot_score&filter[sort_order]=asc&filter[start_date]=2026-09-25T16:00:00.000Z&filter[end_date]=2026-10-01"
+		"&filter[platforms][]=win&filter[sort_by]=hot_score&filter[sort_order]=asc&filter[start_date]=2026-09-25T16:00:00.000Z&filter[end_date]=2026-10-01&filter[developer_has_resources]=true"
 	resp = e.server.Do(apitest.Request{Method: http.MethodGet, Path: query, As: &permissive})
 	e.server.Expect(resp, http.StatusOK, 0)
 	filter := e.catalog.LastFilter
 	if !slices.Equal(filter.Tags, []string{"a", "b"}) || filter.ExcludeTags[0] != "c" || filter.Platforms[0] != "win" || !slices.Equal(filter.ReleasePeriods, []string{"2020-03"}) {
 		t.Fatalf("filters were not forwarded: %+v", filter)
 	}
-	if filter.SortBy != game.SortByHotScore || filter.SortOrder != game.SortAscending || *filter.DeveloperID != 5 || filter.OnlyWithResources || filter.ExcludeRated {
+	if filter.SortBy != game.SortByHotScore || filter.SortOrder != game.SortAscending || *filter.DeveloperID != 5 || !filter.DeveloperHasResources || filter.OnlyWithResources || filter.ExcludeRated {
 		t.Fatalf("unexpected filter %+v", filter)
 	}
 	if !filter.ReleasedAfter.Equal(time.Date(2026, 9, 25, 16, 0, 0, 0, time.UTC)) || !filter.ReleasedBefore.Equal(time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)) {
@@ -128,7 +128,7 @@ func TestListShapeAndFilters(t *testing.T) {
 	}
 
 	e.server.Expect(e.server.Do(apitest.Request{Method: http.MethodGet, Path: "/game/list?resources=any"}), http.StatusOK, 0)
-	if e.catalog.LastFilter.OnlyWithResources {
+	if e.catalog.LastFilter.OnlyWithResources || e.catalog.LastFilter.DeveloperHasResources {
 		t.Fatalf("resources=any lifts the resource filter even for guests: %+v", e.catalog.LastFilter)
 	}
 	e.server.Expect(e.server.Do(apitest.Request{Method: http.MethodGet, Path: "/game/list?resources=required", As: &permissive}), http.StatusOK, 0)
