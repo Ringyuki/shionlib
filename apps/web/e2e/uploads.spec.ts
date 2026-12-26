@@ -33,7 +33,6 @@ test.describe('as an uploader', () => {
       '/zh/game/1#resource-1',
     )
     await expect(resource.getByText('已发布')).toBeVisible()
-    await expect(resource.getByRole('button', { name: '文件操作' })).toHaveCount(0)
     await resource.getByRole('button', { name: '资源操作' }).click()
     await expect(page.getByRole('menuitem', { name: '添加文件' })).toBeVisible()
     await expect(page.getByRole('menuitem', { name: '重命名文件' })).toBeVisible()

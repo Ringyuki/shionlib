@@ -23,7 +23,6 @@ export function ListFilters({
   const t = useTranslations('resource.list.group')
   const labels = useMessages()
   const names: Record<FilterName, Readonly<Record<string, string>>> = {
-    kind: labels.resource.list.kind,
     language: labels.game.language,
     translation: labels.resource.translationName,
     platform: labels.game.platform,

@@ -9,5 +9,9 @@
   "source": "Edit this page on GitHub",
   "previous": "Previous",
   "next": "Next",
-  "menu": "More actions"
+  "menu": "More actions",
+  "seo": {
+    "title": "Guides to downloading, unpacking and running galgames",
+    "description": "Guides to downloading and unpacking galgames, running them under a Japanese locale and choosing an emulator, with the upload guide and the open API of Shionlib."
+  }
 }

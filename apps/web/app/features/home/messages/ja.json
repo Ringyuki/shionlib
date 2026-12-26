@@ -1,11 +1,9 @@
 {
-  "title": "ホーム",
+  "title": "Shionlib：Galgame ダウンロード",
   "recent": "最近更新されたリソース",
   "more": "もっと見る",
   "releases": "{month}の新作",
   "allReleases": "すべて",
-  "previous": "前へ",
-  "next": "次へ",
   "hot": "人気のゲーム",
   "library": "ゲームライブラリ",
   "failed": "この部分を読み込めませんでした",

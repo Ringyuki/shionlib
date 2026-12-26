@@ -3320,6 +3320,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/inspection/game/{game_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the checks found in the files of every download resource a game lists */
+        get: operations["inspection.ofGame"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inspection/resource/{resource_id}": {
         parameters: {
             query?: never;
@@ -11443,7 +11460,7 @@ export type components = {
             /** Format: int64 */
             pages: number;
             /** @enum {string} */
-            section: "game" | "resource" | "walkthrough" | "developer" | "character" | "translator";
+            section: "game" | "resource" | "walkthrough" | "developer" | "translator";
         };
         SponsorOrderCreatedDTO: {
             /** @description Pass as ?token= to GET /sponsor/order/{id} to refresh an order without signing in */
@@ -19281,6 +19298,8 @@ export interface operations {
                 "filter[end_date]"?: string;
                 /** @description Which games are listed by their resources, whatever the viewer's setting: any also lists games without resources, as when picking a game to upload to, and required lists only games that have one; the viewer's setting decides when omitted */
                 resources?: "any" | "required";
+                /** @description Only games one of whose developers has a game with a public resource, this game or another */
+                "filter[developer_has_resources]"?: boolean;
             };
             header?: never;
             path?: never;
@@ -19914,6 +19933,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvelopeInspectionTextDTO"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    "inspection.ofGame": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "shionlib-auth-stale"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeListInspectionDTO"];
                 };
             };
             /** @description Error */
@@ -20859,7 +20910,7 @@ export interface operations {
             header?: never;
             path: {
                 /** @description Kind of page the entries lead to */
-                section: "game" | "resource" | "walkthrough" | "developer" | "character" | "translator";
+                section: "game" | "resource" | "walkthrough" | "developer" | "translator";
                 /** @description 1-based page of at most 50,000 entries */
                 page: number;
             };

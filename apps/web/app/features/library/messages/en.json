@@ -30,5 +30,9 @@
     "year": "{value}",
     "any": "Including games without resources",
     "required": "Only games with resources"
+  },
+  "seo": {
+    "title": "Galgame library: games and translated releases",
+    "description": "Browse the galgames on Shionlib by tag, platform and release date, and download the games and their translated releases for free."
   }
 }

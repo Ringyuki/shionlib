@@ -14,6 +14,11 @@
   "noWorks": "暂未收录这个开发商的作品",
   "seo": {
     "lead": "{name} 共有 {count, number} 部作品，包括 {known}。",
-    "aliased": "{name}（又名 {aliases}）共有 {count, number} 部作品，包括 {known}。"
+    "aliased": "{name}（又名 {aliases}）共有 {count, number} 部作品，包括 {known}。",
+    "titled": "{name} 的 Galgame 作品（{count, number} 部）",
+    "index": {
+      "title": "Galgame 开发商列表",
+      "description": "Shionlib 收录的 Galgame 开发商，按作品数量排列，可查看各开发商的作品与下载资源。"
+    }
   }
 }

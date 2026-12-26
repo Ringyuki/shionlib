@@ -1,130 +1,105 @@
-import {
-  Avatar,
-  Card,
-  cn,
-  Grid,
-  Inline,
-  Link,
-  Stack,
-  Text,
-  Time,
-  useImageResolver,
-} from '@hina-ui/react'
-import { Clock, Download, MessageCircle } from 'lucide-react'
-import { Link as RouterLink } from 'react-router'
-import { useFormatter, useLocale, useTranslations } from 'use-intl'
+import { Card, Divider, Inline, Stack, Text } from '@hina-ui/react'
+import { Link } from 'react-router'
+import { useLocale, useTranslations } from 'use-intl'
+import { DownloadButton } from '~/features/download'
+import type { Inspection } from '~/features/inspection'
+import { entryCard } from '~/shared/ui/entry-link'
 import { RichText } from '~/shared/ui/rich-text'
-import { entryLink } from '~/shared/ui/entry-link'
 import {
   awaitedVolumes,
+  downloadable,
   resourceAnchor,
   rightsOver,
   type Resource,
   type ResourceViewer,
 } from '../resource'
-import { resourcePath } from '../resource-page'
-import { listColumns } from './list-columns'
+import { inspectionOf, resourcePath } from '../resource-page'
+import { CardFacts } from './card-facts'
+import { CardFiles } from './card-files'
+import { CardFoot } from './card-foot'
+import { FileState } from './file-state'
 import { ResourceMenu } from './resource-menu'
-import { ResourceFiles } from './resource-files'
 import { ResourceTags } from './resource-tags'
 
 type ResourceCardProps = {
   resource: Resource
+  inspections: readonly Inspection[]
   gameId: number
   viewer: ResourceViewer | null
 }
 
-export function ResourceCard({ resource, gameId, viewer }: ResourceCardProps) {
+export function ResourceCard({ resource, inspections, gameId, viewer }: ResourceCardProps) {
   const t = useTranslations('resource')
   const locale = useLocale()
-  const format = useFormatter()
-  const resolveImage = useImageResolver()
-  const { creator } = resource
-  const rights = rightsOver(resource, viewer)
   const files = resource.files ?? []
+  const [first, ...rest] = files
+  const sole = rest.length === 0 ? first : undefined
+  const awaited = awaitedVolumes(resource)
   return (
     <Card
       as="article"
       padded={false}
       id={resourceAnchor(resource.id)}
-      className={cn(listColumns.span, 'relative grid scroll-mt-24 overflow-visible')}
+      className="relative scroll-mt-24 overflow-visible"
     >
-      <Stack className="absolute inset-0 rounded-[inherit]">
-        <RouterLink
+      <Stack className={entryCard.cover}>
+        <Link
           to={resourcePath(locale, resource.id)}
           prefetch="intent"
-          aria-label={t('open', { name: files[0]?.file_name ?? '', others: files.length - 1 })}
-          className={cn(entryLink, 'size-full rounded-[inherit]')}
+          aria-label={t('open', { name: first?.file_name ?? '', others: rest.length })}
+          className={entryCard.link}
         />
       </Stack>
-      <Grid className={cn(listColumns.span, 'pointer-events-none relative gap-y-2 p-4')}>
-        <Grid className="col-span-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-          <ResourceTags resource={resource} size="lg" />
-          <Inline
-            gap="md"
-            align="center"
-            className="col-span-2 row-start-2 min-h-7 gap-y-1 sm:col-span-1 sm:col-start-2 sm:row-start-1 [&_svg]:size-3.5 [&_svg]:text-faint"
-          >
-            <Inline gap="xs" align="center" wrap={false}>
-              <Avatar
-                src={creator.avatar === null ? undefined : resolveImage(creator.avatar, 'image')}
-                name={creator.name}
-                size="sm"
+      <Stack gap="none" className={entryCard.content}>
+        <Stack gap="lg" className="p-4 sm:p-6">
+          <Inline justify="between" align="start" gap="md" wrap={false}>
+            <ResourceTags resource={resource} size="lg" />
+            <Stack className="-me-2 shrink-0">
+              <ResourceMenu
+                resource={resource}
+                gameId={gameId}
+                rights={rightsOver(resource, viewer)}
+                files={files}
               />
-              <Text size="sm" tone="muted">
-                {creator.name}
-              </Text>
-            </Inline>
-            <Inline gap="xs" align="center" wrap={false}>
-              <Clock aria-hidden />
-              <Text size="sm" tone="muted">
-                {t.rich('updated', {
-                  time: () => <Time value={resource.updated} format="relative" />,
-                })}
-              </Text>
-            </Inline>
-            <Inline gap="xs" align="center" wrap={false}>
-              <Download aria-hidden />
-              <Text size="sm" tone="muted" className="tabular-nums">
-                {t('downloads', { count: resource.downloads })}
-              </Text>
-            </Inline>
-            {resource.comments > 0 && (
-              <Link
-                asChild
-                tone="neutral"
-                className="text-muted pointer-events-auto inline-flex items-center gap-1"
-              >
-                <RouterLink
-                  to={resourcePath(locale, resource.id, 'comments')}
-                  prefetch="intent"
-                  aria-label={t('comments', { count: resource.comments })}
-                >
-                  <MessageCircle aria-hidden />
-                  <Text as="span" size="sm" tone="muted" className="tabular-nums">
-                    {format.number(resource.comments)}
-                  </Text>
-                </RouterLink>
-              </Link>
-            )}
+            </Stack>
           </Inline>
-          <Stack className="pointer-events-auto col-start-2 row-start-1 sm:col-start-3">
-            <ResourceMenu resource={resource} gameId={gameId} rights={rights} />
-          </Stack>
-        </Grid>
-        {resource.note !== undefined && (
-          <RichText
-            document={resource.note}
-            className="pointer-events-auto col-span-full text-sm"
-          />
-        )}
-        <ResourceFiles
-          resourceId={resource.id}
-          files={files}
-          awaited={awaitedVolumes(resource)}
-          manageable={rights.manage}
+          {sole === undefined ? (
+            <CardFiles
+              resourceId={resource.id}
+              files={files}
+              inspections={inspections}
+              awaited={awaited}
+            />
+          ) : (
+            <Stack gap="md">
+              <Inline gap="sm" align="center" className="gap-y-1">
+                <Text size="lg" weight="semibold" className="min-w-0 break-words">
+                  {sole.file_name}
+                </Text>
+                <FileState file={sole} awaited={awaited} />
+              </Inline>
+              <CardFacts file={sole} inspection={inspectionOf(sole, inspections)} />
+            </Stack>
+          )}
+          {resource.note !== undefined && <RichText document={resource.note} className="text-sm" />}
+        </Stack>
+        <Divider decorative />
+        <CardFoot
+          resource={resource}
+          action={
+            sole !== undefined && (
+              <DownloadButton
+                resourceId={resource.id}
+                file={sole}
+                disabled={!downloadable(sole)}
+                size="md"
+                block
+                className="max-sm:w-full"
+              />
+            )
+          }
         />
-      </Grid>
+      </Stack>
     </Card>
   )
 }

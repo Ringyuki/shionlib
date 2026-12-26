@@ -51,6 +51,7 @@ describe('loadHome', () => {
     expect(releases).toEqual({
       pageSize: '40',
       resources: 'any',
+      'filter[developer_has_resources]': 'true',
       'filter[start_date]': '2026-10-01',
       'filter[end_date]': '2026-10-31',
       'filter[sort_by]': 'release_date',

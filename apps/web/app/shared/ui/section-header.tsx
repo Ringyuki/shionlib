@@ -19,7 +19,7 @@ export function SectionHeader({ heading, controls, more }: SectionHeaderProps) {
         {controls}
       </Inline>
       {more !== undefined && (
-        <Link asChild tone="neutral">
+        <Link asChild tone="neutral" className="shrink-0 whitespace-nowrap">
           <RouterLink to={more.to}>
             <Inline as="span" gap="none" align="center" wrap={false}>
               {more.label}

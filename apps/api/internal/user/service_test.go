@@ -175,7 +175,7 @@ func TestRegisterCreatesTheAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if created.Lang != user.LangJA || created.ContentLimit != actor.ContentLimitNeverShow || created.PasswordHash == nil || *created.PasswordHash != "hash:Secret123" || created.EmailVerifiedAt == nil {
+	if created.Lang != user.LangJA || created.ContentLimit != actor.ContentLimitShowSpoiler || created.PasswordHash == nil || *created.PasswordHash != "hash:Secret123" || created.EmailVerifiedAt == nil {
 		t.Fatalf("unexpected account %+v", created)
 	}
 	if !f.repo.HasDefaultFavorite(created.ID) || f.tx.Calls == 0 {
@@ -201,8 +201,14 @@ func TestProfileAndMe(t *testing.T) {
 	if err != nil || profile.Name != "alice" || profile.Walkthroughs != 5 || profile.Comments != 2 {
 		t.Fatalf("banned users still have public profiles: %+v %v", profile, err)
 	}
-	if scope := f.repo.StatsScope(u.ID); scope != (user.StatsScope{ExcludeRated: true}) {
+	if scope := f.repo.StatsScope(u.ID); scope != (user.StatsScope{}) {
 		t.Fatalf("a guest is counted what a guest is listed: %+v", scope)
+	}
+	if _, err := f.service.Profile(ctx, actor.Actor{UserID: 99, ContentLimit: actor.ContentLimitNeverShow}, u.ID); err != nil {
+		t.Fatal(err)
+	}
+	if scope := f.repo.StatsScope(u.ID); scope != (user.StatsScope{ExcludeRated: true}) {
+		t.Fatalf("a viewer who hides adult games is counted the others: %+v", scope)
 	}
 	if _, err := f.service.Profile(ctx, actor.Actor{UserID: u.ID, ContentLimit: actor.ContentLimitJustShow}, u.ID); err != nil {
 		t.Fatal(err)

@@ -3,6 +3,10 @@ import { shareImage, type HeadTexts, type PageHead } from '~/shared/seo/seo'
 import { breadcrumbs } from '~/shared/seo/structured-data'
 import { docPath, docsPath, type Doc, type DocAuthor } from './docs'
 
+export function docsHead({ messages }: HeadTexts): PageHead {
+  return messages.docs.seo
+}
+
 export function docHead(doc: Doc, authors: readonly DocAuthor[], texts: HeadTexts): PageHead {
   const { locale, messages } = texts
   const t = createTranslator({ locale, messages, namespace: 'docs' })

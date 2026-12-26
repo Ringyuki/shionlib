@@ -42,7 +42,7 @@ func (c Cover) Rated() bool {
 }
 
 func shownCovers(covers []Cover, viewer actor.Actor, masker PictureMasker) []Cover {
-	if viewer.IncludesRated() {
+	if viewer.SeesRated() {
 		return covers
 	}
 	shown := make([]Cover, 0, len(covers))

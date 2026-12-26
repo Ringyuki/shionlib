@@ -9,7 +9,7 @@ import (
 
 func TestGuestsAreNeverAuthenticated(t *testing.T) {
 	guest := actor.Guest()
-	if guest.Authenticated() || guest.AtLeast(actor.RoleUser) || guest.IncludesRated() {
+	if guest.Authenticated() || guest.AtLeast(actor.RoleUser) || !guest.IncludesRated() || !guest.MasksRated() || guest.SeesRated() {
 		t.Fatalf("guest %+v", guest)
 	}
 	if got := actor.From(context.Background()); got != guest {
@@ -28,15 +28,16 @@ func TestRolesAreOrdered(t *testing.T) {
 }
 
 func TestContentLimits(t *testing.T) {
-	cases := map[actor.ContentLimit][2]bool{
-		actor.ContentLimitGuest:       {false, false},
-		actor.ContentLimitNeverShow:   {true, false},
-		actor.ContentLimitShowSpoiler: {true, true},
-		actor.ContentLimitJustShow:    {true, true},
+	cases := map[actor.ContentLimit][4]bool{
+		actor.ContentLimitGuest:       {false, true, true, false},
+		actor.ContentLimitNeverShow:   {true, false, false, false},
+		actor.ContentLimitShowSpoiler: {true, true, false, true},
+		actor.ContentLimitJustShow:    {true, true, false, true},
+		actor.ContentLimit(4):         {false, false, false, false},
 	}
 	for limit, want := range cases {
-		if limit.Valid() != want[0] || limit.IncludesRated() != want[1] {
-			t.Fatalf("limit %d: valid %v rated %v", limit, limit.Valid(), limit.IncludesRated())
+		if got := [4]bool{limit.Valid(), limit.IncludesRated(), limit.MasksRated(), limit.SeesRated()}; got != want {
+			t.Fatalf("limit %d: valid, listed, blurred, plain %v, want %v", limit, got, want)
 		}
 	}
 }

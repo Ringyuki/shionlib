@@ -172,6 +172,9 @@ func TestEditRecordsHideRatedGamesFromStrictViewers(t *testing.T) {
 	if strict[1].Game == nil || strict[1].Game.TitleZH != "安全" || len(strict[1].Game.Covers) != 1 || string(strict[1].Changes) != `{"title_zh": "x"}` && string(strict[1].Changes) != `{"title_zh":"x"}` {
 		t.Fatalf("game info: %+v %s", strict[1].Game, strict[1].Changes)
 	}
+	if guest, total, err := store.ListByActor(ctx, editor, actor.Guest(), user.Page{Number: 1, Size: 10}); err != nil || total != len(strict) || len(guest) != len(strict) {
+		t.Fatalf("these records carry the covers themselves, so guests get those of safe games only: %+v %d %v", guest, total, err)
+	}
 	permissive, total, err := store.ListByActor(ctx, editor, actor.Actor{UserID: 99, ContentLimit: actor.ContentLimitJustShow}, user.Page{Number: 1, Size: 2})
 	if err != nil || total != 4 || len(permissive) != 2 {
 		t.Fatalf("permissive viewers see everything: %d %d %v", total, len(permissive), err)

@@ -4,13 +4,11 @@
   "list": {
     "filters": "筛选",
     "group": {
-      "kind": "类型",
       "language": "语言",
       "translation": "翻译",
       "platform": "平台"
     },
     "kind": {
-      "game": "游戏",
       "patch": "补丁",
       "save": "全CG存档"
     },
@@ -28,8 +26,9 @@
   },
   "moyu": {
     "open": "在鲲 Galgame 补丁查看 {name}",
-    "go": "前往下载",
-    "credit": "补丁和全CG存档来自 <site>鲲 Galgame 补丁</site>"
+    "credit": "补丁和全CG存档来自 <site>鲲 Galgame 补丁</site>",
+    "all": "显示全部 {total, number} 条",
+    "label": "补丁和全CG存档"
   },
   "downloads": "{count, number} 次下载",
   "comments": "{count, number} 条评论",
@@ -73,7 +72,6 @@
   "replaceFile": "替换文件",
   "replaceDescription": "上传完成后，新文件将替换 {name}",
   "replaceReason": "替换原因",
-  "fileActions": "文件操作",
   "renameFile": "重命名",
   "renameFileTitle": "重命名文件",
   "fileName": "文件名",
@@ -438,11 +436,15 @@
       "patch": "补丁：{name}（{size}）"
     }
   },
+  "card": {
+    "contents": "{files, number} 个文件{discs, plural, =0 {} other {，含 # 个光盘映像}}",
+    "unpacked": "解压后 {size}"
+  },
   "seo": {
-    "download": "{words} 下载",
-    "lead": "《{title}》的资源，平台为 {platforms}，语言为{languages}。",
-    "translators": "由 {names} 翻译。",
-    "form": "形态为{form}。",
-    "files": "共 {count, number} 个文件，{size}。"
+    "edition": "{languages}版",
+    "editionDownload": "{languages}版下载",
+    "download": "下载",
+    "credited": "{words}（{names}）",
+    "lead": "《{title}》{edition}{offer, select, yes {免费下载} other {}}，共 {count, number} 个文件，{size}{form, select, none {} other {，{form}}}{names, select, none {} other {，由 {names} 翻译}}。"
   }
 }

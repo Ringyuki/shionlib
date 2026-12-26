@@ -60,10 +60,15 @@ func TestTrafficDetailShape(t *testing.T) {
 			t.Fatalf("missing %s in %s", fragment, body)
 		}
 	}
+	strict := actor.Actor{UserID: 2, ContentLimit: actor.ContentLimitNeverShow}
+	without := server.Do(apitest.Request{Method: http.MethodGet, Path: "/analysis/data/traffic-detail", As: &strict})
+	server.Expect(without, http.StatusOK, 0)
+	if strings.Contains(string(without.Data), `"gameId":2`) {
+		t.Fatalf("viewers who hide adult games must not see them: %s", without.Data)
+	}
 	guest := server.Do(apitest.Request{Method: http.MethodGet, Path: "/analysis/data/traffic-detail"})
-	server.Expect(guest, http.StatusOK, 0)
-	if strings.Contains(string(guest.Data), `"gameId":2`) {
-		t.Fatalf("guests must not see rated games: %s", guest.Data)
+	if !strings.Contains(string(guest.Data), `"gameId":2`) {
+		t.Fatalf("guests see rated games: %s", guest.Data)
 	}
 }
 

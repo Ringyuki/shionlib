@@ -28,18 +28,19 @@ func (s *Service) List(ctx context.Context, viewer actor.Actor, query ListQuery)
 		return nil, 0, err
 	}
 	filter := ListFilter{
-		Visibility:     Visibility{ExcludeRated: !viewer.IncludesRated(), OnlyWithResources: onlyWithResources},
-		DeveloperID:    nonZero(query.DeveloperID),
-		CharacterID:    nonZero(query.CharacterID),
-		TranslatorID:   nonZero(query.TranslatorID),
-		Tags:           query.Tags,
-		ExcludeTags:    query.ExcludeTags,
-		Platforms:      query.Platforms,
-		ReleasePeriods: ReleasePeriods(query.Years, query.Months, s.now()),
-		ReleasedAfter:  query.StartDate,
-		ReleasedBefore: query.EndDate,
-		SortBy:         query.SortBy,
-		SortOrder:      query.SortOrder,
+		Visibility:            Visibility{ExcludeRated: !viewer.IncludesRated(), OnlyWithResources: onlyWithResources},
+		DeveloperID:           nonZero(query.DeveloperID),
+		CharacterID:           nonZero(query.CharacterID),
+		TranslatorID:          nonZero(query.TranslatorID),
+		Tags:                  query.Tags,
+		ExcludeTags:           query.ExcludeTags,
+		Platforms:             query.Platforms,
+		ReleasePeriods:        ReleasePeriods(query.Years, query.Months, s.now()),
+		ReleasedAfter:         query.StartDate,
+		ReleasedBefore:        query.EndDate,
+		DeveloperHasResources: query.DeveloperHasResources,
+		SortBy:                query.SortBy,
+		SortOrder:             query.SortOrder,
 	}
 	if filter.SortBy == "" {
 		filter.SortBy = SortByReleaseDate
@@ -96,7 +97,7 @@ func (s *Service) Get(ctx context.Context, viewer actor.Actor, id int) (Detail, 
 	if err != nil {
 		return Detail{}, err
 	}
-	if !viewer.IncludesRated() {
+	if !viewer.SeesRated() {
 		detail.Images = nil
 		detail.ImagesWithheld = true
 	}

@@ -1,11 +1,9 @@
 {
-  "title": "Home",
+  "title": "Shionlib: galgame downloads",
   "recent": "Recently updated resources",
   "more": "More",
   "releases": "New in {month}",
   "allReleases": "All",
-  "previous": "Previous",
-  "next": "Next",
   "hot": "Popular games",
   "library": "Game library",
   "failed": "This part could not be loaded",

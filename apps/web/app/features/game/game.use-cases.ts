@@ -1,7 +1,11 @@
 import type { ApiClient } from '~/shared/api/client'
 import { worksPageSize, type GameHeader, type Works, type WorksOf } from './game'
-import { orderQuery, type GameOrder } from './game-order'
+import { ApiError } from '~/shared/api/error'
+import { firstOrder, orderQuery, type GameOrder } from './game-order'
+import { relatedWorksRead, type DeveloperWorks } from './game-related'
 import { bangumiScore, scoreSites, vndbScore, type Scores } from './game-score'
+
+export const scoreDeadline = 2000
 
 export async function loadGamePage(api: ApiClient, id: number) {
   const params = { params: { path: { id } } }
@@ -13,6 +17,13 @@ export async function loadGamePage(api: ApiClient, id: number) {
   return { header, details, characters: characters.characters ?? [] }
 }
 
+function inTime<Value>(answer: Promise<Value>): Promise<Value | undefined> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve(undefined), scoreDeadline)
+    void answer.then(resolve, reject).finally(() => clearTimeout(timer))
+  })
+}
+
 export async function loadScores(
   api: ApiClient,
   game: Pick<GameHeader, 'id' | 'b_id' | 'v_id'>,
@@ -21,9 +32,11 @@ export async function loadScores(
   const sources = new Set(scoreSites(game).map(site => site.source))
   const [bangumi, vndb] = await Promise.allSettled([
     sources.has('bangumi')
-      ? api.get('/game/score/bangumi/{id}', params).then(bangumiScore)
+      ? inTime(api.get('/game/score/bangumi/{id}', params).then(bangumiScore))
       : undefined,
-    sources.has('vndb') ? api.get('/game/score/vndb/{id}', params).then(vndbScore) : undefined,
+    sources.has('vndb')
+      ? inTime(api.get('/game/score/vndb/{id}', params).then(vndbScore))
+      : undefined,
   ])
   return { bangumi: settled(bangumi), vndb: settled(vndb) }
 }
@@ -49,6 +62,35 @@ export async function loadWorks(
     },
   })
   return { games: found.items ?? [], total: found.meta.totalItems, page, order }
+}
+
+export async function loadDeveloperWorks(
+  api: ApiClient,
+  gameId: number,
+): Promise<DeveloperWorks | undefined> {
+  try {
+    const { developers } = await api.get('/game/{id}/header', { params: { path: { id: gameId } } })
+    const developer = developers?.[0]?.developer
+    if (developer === undefined) {
+      return undefined
+    }
+    const found = await api.get('/game/list', {
+      params: {
+        query: {
+          developer_id: developer.id,
+          page: 1,
+          pageSize: relatedWorksRead,
+          ...orderQuery(firstOrder),
+        },
+      },
+    })
+    return { developer: { id: developer.id, name: developer.name }, games: found.items ?? [] }
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return undefined
+    }
+    throw error
+  }
 }
 
 function worksQuery(of: WorksOf) {

@@ -2,11 +2,12 @@ import { Inline, Text } from '@hina-ui/react'
 import { Shield, ShieldCheck } from 'lucide-react'
 import { useTranslations } from 'use-intl'
 import type { Inspection } from '../inspection'
-import { scanVerdict, scanned } from '../inspection-facts'
+import { scanOutcome } from '../inspection-facts'
 
 export function ScanNote({ inspection }: { inspection: Inspection | undefined }) {
   const t = useTranslations('inspection.facts')
-  if (inspection === undefined || !scanned(inspection)) {
+  const outcome = scanOutcome(inspection)
+  if (outcome === 'earlier') {
     return (
       <Inline as="span" gap="xs" align="center" wrap={false}>
         <Shield aria-hidden className="text-muted size-4 shrink-0" />
@@ -16,10 +17,10 @@ export function ScanNote({ inspection }: { inspection: Inspection | undefined })
       </Inline>
     )
   }
-  if (scanVerdict(inspection) !== 'clean') {
+  if (outcome === undefined) {
     return null
   }
-  if (inspection.archive.unsupported) {
+  if (outcome === 'incomplete') {
     return (
       <Inline as="span" gap="xs" align="center" wrap={false}>
         <Shield aria-hidden className="text-muted size-4 shrink-0" />

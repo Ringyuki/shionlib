@@ -58,7 +58,6 @@
     "tags": "タグ",
     "staff": "スタッフ",
     "screenshots": "スクリーンショット",
-    "relations": "関連作品",
     "extra": "その他の情報",
     "links": "関連リンク",
     "screenshot": "スクリーンショット",
@@ -103,11 +102,41 @@
     "views": "閲覧数順",
     "downloads": "ダウンロード数順"
   },
+  "rail": {
+    "previous": "前へ",
+    "next": "次へ"
+  },
+  "related": {
+    "relations": "関連作品",
+    "works": "{developer} の他の作品",
+    "allWorks": "すべての作品"
+  },
   "seo": {
-    "titled": "{title} / {original}",
-    "madeOn": "『{title}』は {developers} が {date} に発売したゲームです。",
-    "made": "『{title}』は {developers} のゲームです。",
-    "released": "『{title}』は {date} に発売されました。",
-    "resources": "{platforms}向け、{languages}のリソースが {count, number} 件あります。"
+    "record": "{title} Galgame 情報",
+    "recordOf": "{title}（{original}） Galgame 情報",
+    "offer": "{title} {download} Galgame ダウンロード",
+    "offerOf": "{title} {download}（{original}） Galgame ダウンロード",
+    "download": {
+      "group": "{devices}翻訳版ダウンロード",
+      "official": "{devices}公式翻訳版ダウンロード",
+      "translated": "{devices}翻訳版ダウンロード",
+      "original": "{devices}版ダウンロード",
+      "plain": "ダウンロード"
+    },
+    "device": {
+      "pc": "PC",
+      "and": "Android"
+    },
+    "language": {
+      "en": "英語",
+      "zh": "簡体字中国語",
+      "zh-hant": "繁体字中国語",
+      "jp": "日本語"
+    },
+    "subject": "『{title}』。",
+    "madeOn": "{developers} が {date} に発売。",
+    "made": "{developers} が制作。",
+    "released": "{date} に発売。",
+    "resources": "『{title}』のダウンロード：{platforms}、{languages}、リソース {count, number} 件。"
   }
 }

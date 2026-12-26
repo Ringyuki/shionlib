@@ -1,4 +1,8 @@
 {
   "title": "友情リンク",
-  "empty": "相互リンクはありません"
+  "empty": "相互リンクはありません",
+  "seo": {
+    "title": "友情リンク",
+    "description": "Shionlib の友情リンク。"
+  }
 }

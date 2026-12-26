@@ -12,6 +12,10 @@ const introOrder = {
   ja: ['intro_jp', 'intro_zh', 'intro_en'],
 } as const
 
+export function developersHead({ messages }: HeadTexts): PageHead {
+  return messages.developer.seo.index
+}
+
 export function developerHead({ developer, works }: DeveloperContent, texts: HeadTexts): PageHead {
   const { locale, messages } = texts
   const t = createTranslator({ locale, messages, namespace: 'developer.seo' })
@@ -26,9 +30,13 @@ export function developerHead({ developer, works }: DeveloperContent, texts: Hea
         : t('aliased', { name: developer.name, aliases, count: works.total, known })
   const intro = introOrder[locale].map(key => developer[key].trim()).find(text => text !== '') ?? ''
   return {
-    title: developer.name,
+    title:
+      works.total === 0
+        ? developer.name
+        : t('titled', { name: developer.name, count: works.total }),
     description: clipped(lead + bbcodePlainText(intro)),
     image: shareImage(`/developer/${developer.id}`, developer.name),
+    indexable: works.total > 0,
     structured: at => [
       breadcrumbs(at, [
         { name: messages.developer.title, path: developersPath(locale) },

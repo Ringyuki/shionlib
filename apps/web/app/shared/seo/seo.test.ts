@@ -100,6 +100,12 @@ describe('pageMeta', () => {
     ).toHaveLength(160)
   })
 
+  it('leaves out a description that says nothing', () => {
+    const tags = pageMeta(args('/zh/developer/505'), { title: 'Luxury Tiara', description: ' ' })
+    expect(tag(tags, 'name', 'description')).toBeUndefined()
+    expect(tag(tags, 'property', 'og:description')).toBeUndefined()
+  })
+
   it('writes nothing without the site or a head', () => {
     expect(pageMeta({ ...args('/zh'), matches: [] }, { title: 'x' })).toEqual([])
     expect(pageMeta(args('/zh'), undefined)).toEqual([])

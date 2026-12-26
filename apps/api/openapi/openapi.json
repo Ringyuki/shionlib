@@ -24805,7 +24805,6 @@
               "resource",
               "walkthrough",
               "developer",
-              "character",
               "translator"
             ],
             "type": "string"
@@ -41080,6 +41079,16 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "description": "Only games one of whose developers has a game with a public resource, this game or another",
+            "explode": false,
+            "in": "query",
+            "name": "filter[developer_has_resources]",
+            "schema": {
+              "description": "Only games one of whose developers has a game with a public resource, this game or another",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -42100,6 +42109,56 @@
           }
         },
         "summary": "The bytes of a text file kept for preview",
+        "tags": [
+          "inspection"
+        ]
+      }
+    },
+    "/inspection/game/{game_id}": {
+      "get": {
+        "operationId": "inspection.ofGame",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeListInspectionDTO"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "shionlib-auth-stale": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What the checks found in the files of every download resource a game lists",
         "tags": [
           "inspection"
         ]
@@ -43774,7 +43833,6 @@
                 "resource",
                 "walkthrough",
                 "developer",
-                "character",
                 "translator"
               ],
               "type": "string"

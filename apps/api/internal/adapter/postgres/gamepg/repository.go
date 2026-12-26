@@ -12,6 +12,7 @@ import (
 	entgame "github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/game"
 	"github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/gamecharacterrelation"
 	"github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/gamecover"
+	"github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/gamedeveloper"
 	"github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/gamedeveloperrelation"
 	"github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/gamedownloadresource"
 	"github.com/Ringyuki/shionlib/apps/api/internal/adapter/postgres/ent/gamedownloadresourcefile"
@@ -168,10 +169,20 @@ func filterPredicates(filter game.ListFilter) []predicate.Game {
 	if filter.ReleasedBefore != nil {
 		predicates = append(predicates, entgame.ReleaseDateLTE(filter.ReleasedBefore.UTC()))
 	}
+	if filter.DeveloperHasResources {
+		predicates = append(predicates, developedBy(gamedeveloper.HasGamesWith(
+			gamedeveloperrelation.RoleEQ(developerRole),
+			gamedeveloperrelation.HasGameWith(entgame.Status(visibleStatus), entgame.HasDownloadResourcesWith(PublicResource())),
+		)))
+	}
 	if filter.RequiresPublicResource() {
 		predicates = append(predicates, entgame.HasDownloadResourcesWith(PublicResource()))
 	}
 	return predicates
+}
+
+func developedBy(developer predicate.GameDeveloper) predicate.Game {
+	return entgame.HasDevelopersWith(gamedeveloperrelation.RoleEQ(developerRole), gamedeveloperrelation.HasDeveloperWith(developer))
 }
 
 func tagNamed(names []string) predicate.Tag {

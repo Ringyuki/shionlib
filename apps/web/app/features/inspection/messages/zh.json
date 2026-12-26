@@ -70,6 +70,7 @@
     "unreadable": "无法读取",
     "earlier": "{check, select, released {病毒扫描曾标记这个文件，管理员已复核并放行} pending {检查尚未完成} other {上传时已通过检查}}",
     "clean": "病毒扫描未发现威胁",
-    "incomplete": "压缩方法不受 7-Zip 支持，未能完整扫描"
+    "incomplete": "压缩方法不受 7-Zip 支持，未能完整扫描",
+    "scanBrief": "{outcome, select, clean {未发现威胁} incomplete {未能完整扫描} other {上传时已通过检查}}"
   }
 }

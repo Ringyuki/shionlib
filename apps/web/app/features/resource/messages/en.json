@@ -4,13 +4,11 @@
   "list": {
     "filters": "Filters",
     "group": {
-      "kind": "Type",
       "language": "Language",
       "translation": "Translation",
       "platform": "Platform"
     },
     "kind": {
-      "game": "Game",
       "patch": "Patch",
       "save": "Full CG save"
     },
@@ -28,8 +26,9 @@
   },
   "moyu": {
     "open": "View {name} on KUN Visual Novel Patch",
-    "go": "Go to download",
-    "credit": "Patches and full CG saves come from <site>KUN Visual Novel Patch</site>"
+    "credit": "Patches and full CG saves come from <site>KUN Visual Novel Patch</site>",
+    "all": "Show all {total, number}",
+    "label": "Patches and full CG saves"
   },
   "downloads": "{count, plural, one {# download} other {# downloads}}",
   "comments": "{count, plural, one {# comment} other {# comments}}",
@@ -73,7 +72,6 @@
   "replaceFile": "Replace file",
   "replaceDescription": "Once uploaded, the new file replaces {name}",
   "replaceReason": "Reason for replacing",
-  "fileActions": "File actions",
   "renameFile": "Rename",
   "renameFileTitle": "Rename the file",
   "fileName": "File name",
@@ -438,11 +436,15 @@
       "patch": "Patch: {name} ({size})"
     }
   },
+  "card": {
+    "contents": "{files, plural, one {# file} other {# files}}{discs, plural, =0 {} one {, # disc image} other {, # disc images}}",
+    "unpacked": "{size} unpacked"
+  },
   "seo": {
-    "download": "{words} download",
-    "lead": "A resource of {title} for {platforms} in {languages}. ",
-    "translators": "Translated by {names}. ",
-    "form": "{form}. ",
-    "files": "{count, plural, one {# file} other {# files}}, {size}. "
+    "edition": "{languages} version",
+    "editionDownload": "{languages} version download",
+    "download": "download",
+    "credited": "{words} ({names})",
+    "lead": "{title}, {edition}{offer, select, yes {, free download} other {}}, {count, plural, one {# file} other {# files}}, {size}{form, select, none {} other {, {form}}}{names, select, none {} other {, translated by {names}}}. "
   }
 }

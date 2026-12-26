@@ -291,3 +291,45 @@ func TestRefreshHotScoreUsesTheLegacyFormula(t *testing.T) {
 		t.Fatalf("second refresh only touches changed rows: %d %v", again, err)
 	}
 }
+
+func TestListKeepsGamesOfDevelopersWithResources(t *testing.T) {
+	f := newFixtures(t)
+	repo := gamepg.NewRepository(f.db.Ent)
+	upcoming := func(developerIDs ...int) int {
+		id := f.game(date(2026, time.December))
+		for _, developerID := range developerIDs {
+			f.credit(id, developerID, "开发")
+		}
+		return id
+	}
+	known, unknown, unapproved, concealed, publisher := f.developer("known"), f.developer("unknown"), f.developer("unapproved"), f.developer("concealed"), f.developer("publisher")
+	earlier := f.game(date(2020, time.March))
+	f.credit(earlier, known, "开发")
+	f.credit(earlier, publisher, "发行")
+	f.published(earlier, time.Now())
+	waiting := f.game(date(2020, time.March))
+	f.credit(waiting, unapproved, "开发")
+	f.resource(waiting, download.ResourceActive, unpublished)
+	taken := f.game(date(2020, time.March), func(c *ent.GameCreate) { c.SetStatus(2) })
+	f.credit(taken, concealed, "开发")
+	f.published(taken, time.Now())
+
+	fromKnown := upcoming(known)
+	together := upcoming(unknown, known)
+	for _, developerIDs := range [][]int{{unknown}, {unapproved}, {concealed}, {publisher}, {}} {
+		upcoming(developerIDs...)
+	}
+	publishedOnly := f.game(date(2026, time.December))
+	f.credit(publishedOnly, known, "发行")
+
+	after := time.Date(2026, time.December, 1, 0, 0, 0, 0, time.UTC)
+	filter := game.ListFilter{ReleasedAfter: &after, DeveloperHasResources: true, SortBy: game.SortByReleaseDate, SortOrder: game.SortAscending}
+	got, total, err := repo.List(f.ctx, filter, game.Page{Number: 1, Size: 20})
+	if err != nil || total != 2 || !slices.Equal(got, []int{together, fromKnown}) {
+		t.Fatalf("only games developed by someone with a downloadable game: %v %d %v, want %v", got, total, err, []int{together, fromKnown})
+	}
+	filter.ReleasedAfter = nil
+	if got, _, _ := repo.List(f.ctx, filter, game.Page{Number: 1, Size: 20}); !slices.Contains(got, earlier) {
+		t.Fatalf("a game with a resource of its own counts: %v", got)
+	}
+}

@@ -47,13 +47,27 @@ func (s *DetailService) Inspections(ctx context.Context, viewer actor.Actor, id 
 	if err != nil {
 		return nil, err
 	}
+	return inspectionsOf(resource), nil
+}
+
+func (s *DetailService) GameInspections(ctx context.Context, viewer actor.Actor, gameID int) ([]int, error) {
+	resources, err := s.repo.ListGameResources(ctx, gameID)
+	if err != nil {
+		return nil, err
+	}
+	return inspectionsOf(listedFor(viewer.UserID, resources)...), nil
+}
+
+func inspectionsOf(resources ...GameResource) []int {
 	ids := []int{}
-	for _, file := range resource.Files {
-		if file.InspectionID != nil && !slices.Contains(ids, *file.InspectionID) {
-			ids = append(ids, *file.InspectionID)
+	for _, resource := range resources {
+		for _, file := range resource.Files {
+			if file.InspectionID != nil && !slices.Contains(ids, *file.InspectionID) {
+				ids = append(ids, *file.InspectionID)
+			}
 		}
 	}
-	return ids, nil
+	return ids
 }
 
 func (s *DetailService) Viewable(ctx context.Context, viewer actor.Actor, id int) (Resource, error) {

@@ -7,7 +7,7 @@ import (
 )
 
 type sitemapSectionDTO struct {
-	Section string `json:"section" enum:"game,resource,walkthrough,developer,character,translator"`
+	Section string `json:"section" enum:"game,resource,walkthrough,developer,translator"`
 	Pages   int    `json:"pages"`
 }
 

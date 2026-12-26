@@ -58,7 +58,6 @@
     "tags": "Tags",
     "staff": "Staff",
     "screenshots": "Screenshots",
-    "relations": "Related games",
     "extra": "More details",
     "links": "Links",
     "screenshot": "Screenshot",
@@ -103,11 +102,41 @@
     "views": "Most viewed",
     "downloads": "Most downloaded"
   },
+  "rail": {
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "related": {
+    "relations": "Related games",
+    "works": "Other games by {developer}",
+    "allWorks": "All games"
+  },
   "seo": {
-    "titled": "{title} / {original}",
-    "madeOn": "{title} by {developers} was released on {date}. ",
-    "made": "{title} is by {developers}. ",
-    "released": "{title} was released on {date}. ",
-    "resources": "{count, plural, one {# resource} other {# resources}} for {platforms} in {languages}. "
+    "record": "{title} - Galgame information",
+    "recordOf": "{title} ({original}) - Galgame information",
+    "offer": "{title} {download} - Galgame downloads",
+    "offerOf": "{title} {download} ({original}) - Galgame downloads",
+    "download": {
+      "group": "{devices} fan translation download",
+      "official": "{devices} official English download",
+      "translated": "{devices} English download",
+      "original": "{devices} download",
+      "plain": "download"
+    },
+    "device": {
+      "pc": "PC",
+      "and": "Android"
+    },
+    "language": {
+      "en": "English",
+      "zh": "Simplified Chinese",
+      "zh-hant": "Traditional Chinese",
+      "jp": "Japanese"
+    },
+    "subject": "{title}. ",
+    "madeOn": "By {developers}, released on {date}. ",
+    "made": "By {developers}. ",
+    "released": "Released on {date}. ",
+    "resources": "Download {title} for {platforms} in {languages}, {count, plural, one {# resource} other {# resources}}. "
   }
 }

@@ -118,6 +118,14 @@ func nonNil[T any](items []T) []T {
 	return items
 }
 
+func toInspectionDTOs(views []inspection.View) []inspectionDTO {
+	items := make([]inspectionDTO, len(views))
+	for i, view := range views {
+		items[i] = toInspectionDTO(view)
+	}
+	return items
+}
+
 func toInspectionDTO(view inspection.View) inspectionDTO {
 	detections := make([]inspectionDetectionDTO, len(view.Scan.Detections))
 	for i, detection := range view.Scan.Detections {

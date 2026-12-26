@@ -13,6 +13,7 @@ var ErrHidden = errors.New("the resource is hidden from the viewer")
 
 type Resources struct {
 	Visible map[int][]int
+	Games   map[int][]int
 	Err     error
 }
 
@@ -21,6 +22,13 @@ func (r Resources) Inspections(_ context.Context, _ actor.Actor, resourceID int)
 		return nil, r.Err
 	}
 	return r.Visible[resourceID], nil
+}
+
+func (r Resources) GameInspections(_ context.Context, _ actor.Actor, gameID int) ([]int, error) {
+	if r.Err != nil {
+		return nil, r.Err
+	}
+	return r.Games[gameID], nil
 }
 
 type PreviewStore struct {

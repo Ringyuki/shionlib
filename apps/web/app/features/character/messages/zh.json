@@ -38,6 +38,7 @@
     "named": "{name}（{original}）",
     "titled": "{name} - {game}",
     "lead": "{name}是《{game}》中的角色。",
-    "voiced": "{name}是《{game}》中的角色，CV {actor}。"
+    "voiced": "{name}是《{game}》中的角色，CV {actor}。",
+    "cast": "《{game}》共收录 {count, number} 名角色，包括 {known}。"
   }
 }

@@ -16,7 +16,7 @@ import (
 
 var (
 	now        = time.Date(2026, 10, 3, 12, 34, 56, 0, time.UTC)
-	strict     = actor.Guest()
+	strict     = actor.Actor{UserID: 2, ContentLimit: actor.ContentLimitNeverShow}
 	permissive = actor.Actor{UserID: 1, ContentLimit: actor.ContentLimitJustShow}
 	quiet      = slog.New(slog.NewTextHandler(io.Discard, nil))
 )

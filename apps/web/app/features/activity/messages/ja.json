@@ -18,5 +18,9 @@
     "resources": "新しいリソースはありません",
     "comments": "新しいコメントはありません",
     "walkthroughs": "新しい攻略はありません"
+  },
+  "seo": {
+    "title": "最新の Galgame リソースと攻略",
+    "description": "Shionlib で最近公開された Galgame のリソース、攻略、コメント。"
   }
 }

@@ -89,19 +89,29 @@ const texts = { locale: 'zh' as const, messages }
 describe('resourceHead', () => {
   it('names the game, platforms and languages and says it can be downloaded', () => {
     const head = resourceHead(page(resource), texts)
-    expect(head.title).toBe('橘光柠水随想曲 Windows 简中 下载')
+    expect(head.title).toBe(
+      '橘光柠水随想曲 Windows 简体中文版下载（Can/need和破琵琶生产公社汉化组）',
+    )
     expect(head.description).toBe(
-      '《橘光柠水随想曲》的资源，平台为 Windows，语言为简中。由 Can/need和破琵琶生产公社汉化组 翻译。形态为免安装。共 1 个文件，8.57 GB。',
+      '《橘光柠水随想曲》Windows 简体中文版免费下载，共 1 个文件，8.57 GB，免安装，由 Can/need和破琵琶生产公社汉化组 翻译。',
     )
     expect(head.indexable).toBe(true)
   })
 
   it('leaves out the download until a file can be downloaded, and keeps tabs out of search', () => {
-    expect(resourceHead(page({ ...resource, files: [file('checking')] }), texts).title).toBe(
-      '橘光柠水随想曲 Windows 简中',
+    const plain = { ...resource, translators: [], form: null, language: ['zh', 'jp'] }
+    const waiting = resourceHead(page({ ...plain, files: [file('checking')] }), texts)
+    expect(waiting.title).toBe('橘光柠水随想曲 Windows 简体中文/日文版')
+    expect(waiting.description).toBe(
+      '《橘光柠水随想曲》Windows 简体中文/日文版，共 1 个文件，8.57 GB。',
+    )
+    expect(resourceHead(page({ ...plain, language: [] }), texts).title).toBe(
+      '橘光柠水随想曲 Windows 下载',
     )
     const history = resourceHead(page(resource), texts, 'history')
-    expect(history.title).toBe('橘光柠水随想曲 Windows 简中 下载 变更历史')
+    expect(history.title).toBe(
+      '橘光柠水随想曲 Windows 简体中文版下载（Can/need和破琵琶生产公社汉化组） 变更历史',
+    )
     expect(history.indexable).toBe(false)
   })
 })

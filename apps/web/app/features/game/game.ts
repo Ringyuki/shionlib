@@ -30,8 +30,7 @@ export function gameTitle(game: Titled, locale: Locale): string {
 }
 
 export function primaryCover(game: Covered): Cover | undefined {
-  const covers = game.covers ?? []
-  return covers.find(cover => cover.type === 'pkgfront') ?? covers[0]
+  return game.covers?.[0]
 }
 
 type Rated = Pick<Cover, 'sexual' | 'violence'>

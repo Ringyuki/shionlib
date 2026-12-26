@@ -9,5 +9,9 @@
   "source": "GitHub でこのページを編集",
   "previous": "前の記事",
   "next": "次の記事",
-  "menu": "その他の操作"
+  "menu": "その他の操作",
+  "seo": {
+    "title": "Galgame のダウンロード、解凍、起動ガイド",
+    "description": "Galgame のダウンロード、解凍、ロケール変更での起動、エミュレーターの選び方のガイドと、Shionlib のアップロードガイド、オープン API の文書。"
+  }
 }

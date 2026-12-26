@@ -3,6 +3,7 @@ package gamehttp_test
 import (
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -88,22 +89,28 @@ func setup(t *testing.T) env {
 
 func TestListShapeAndFilters(t *testing.T) {
 	e := setup(t)
-	resp := e.server.Do(apitest.Request{Method: http.MethodGet, Path: "/game/list?pageSize=1"})
+	resp := e.server.Do(apitest.Request{Method: http.MethodGet, Path: "/game/list?pageSize=1", As: &strict})
 	e.server.Expect(resp, http.StatusOK, 0)
-	want := `{"items":[` + sequelListItem + `],"meta":{"totalItems":2,"itemCount":1,"itemsPerPage":1,"totalPages":2,"currentPage":1,"content_limit":0}}`
+	want := `{"items":[` + sequelListItem + `],"meta":{"totalItems":2,"itemCount":1,"itemsPerPage":1,"totalPages":2,"currentPage":1,"content_limit":1}}`
 	if string(resp.Data) != want {
 		t.Fatalf("unexpected list\n got %s\nwant %s", resp.Data, want)
 	}
 
+	resp = e.server.Do(apitest.Request{Method: http.MethodGet, Path: "/game/list?pageSize=1"})
+	e.server.Expect(resp, http.StatusOK, 0)
+	if body := string(resp.Data); !strings.Contains(body, `"totalItems":3`) || !strings.Contains(body, `"url":"masked:r.webp"`) || strings.Contains(body, `"url":"r.webp"`) {
+		t.Fatalf("guests are listed adult games with a blurred cover: %s", body)
+	}
+
 	query := "/game/list?page=1&pageSize=100&developer_id=5&filter[tags][]=a&filter[tags][]=b&filter[exclude_tags][]=c&filter[years][]=2020&filter[months][]=3" +
-		"&filter[platforms][]=win&filter[sort_by]=hot_score&filter[sort_order]=asc&filter[start_date]=2026-09-25T16:00:00.000Z&filter[end_date]=2026-10-01"
+		"&filter[platforms][]=win&filter[sort_by]=hot_score&filter[sort_order]=asc&filter[start_date]=2026-09-25T16:00:00.000Z&filter[end_date]=2026-10-01&filter[developer_has_resources]=true"
 	resp = e.server.Do(apitest.Request{Method: http.MethodGet, Path: query, As: &permissive})
 	e.server.Expect(resp, http.StatusOK, 0)
 	filter := e.catalog.LastFilter
 	if !slices.Equal(filter.Tags, []string{"a", "b"}) || filter.ExcludeTags[0] != "c" || filter.Platforms[0] != "win" || !slices.Equal(filter.ReleasePeriods, []string{"2020-03"}) {
 		t.Fatalf("filters were not forwarded: %+v", filter)
 	}
-	if filter.SortBy != game.SortByHotScore || filter.SortOrder != game.SortAscending || *filter.DeveloperID != 5 || filter.OnlyWithResources || filter.ExcludeRated {
+	if filter.SortBy != game.SortByHotScore || filter.SortOrder != game.SortAscending || *filter.DeveloperID != 5 || !filter.DeveloperHasResources || filter.OnlyWithResources || filter.ExcludeRated {
 		t.Fatalf("unexpected filter %+v", filter)
 	}
 	if !filter.ReleasedAfter.Equal(time.Date(2026, 9, 25, 16, 0, 0, 0, time.UTC)) || !filter.ReleasedBefore.Equal(time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)) {
@@ -121,7 +128,7 @@ func TestListShapeAndFilters(t *testing.T) {
 	}
 
 	e.server.Expect(e.server.Do(apitest.Request{Method: http.MethodGet, Path: "/game/list?resources=any"}), http.StatusOK, 0)
-	if e.catalog.LastFilter.OnlyWithResources {
+	if e.catalog.LastFilter.OnlyWithResources || e.catalog.LastFilter.DeveloperHasResources {
 		t.Fatalf("resources=any lifts the resource filter even for guests: %+v", e.catalog.LastFilter)
 	}
 	e.server.Expect(e.server.Do(apitest.Request{Method: http.MethodGet, Path: "/game/list?resources=required", As: &permissive}), http.StatusOK, 0)
@@ -143,7 +150,7 @@ func TestRandomAndRecentUpdates(t *testing.T) {
 	}
 
 	e.recent.IDs = []int{3, 2}
-	resp = e.server.Do(apitest.Request{Method: http.MethodGet, Path: "/game/recent-update?pageSize=2"})
+	resp = e.server.Do(apitest.Request{Method: http.MethodGet, Path: "/game/recent-update?pageSize=2", As: &strict})
 	e.server.Expect(resp, http.StatusOK, 0)
 	want := `{"items":[` + sequelListItem + `],"meta":{"totalItems":2,"itemCount":1,"itemsPerPage":2,"totalPages":1,"currentPage":1}}`
 	if string(resp.Data) != want {
@@ -191,12 +198,12 @@ func TestDetailEndpoints(t *testing.T) {
 		t.Fatalf("unexpected header\n got %s\nwant %s", resp.Data, want)
 	}
 
-	resp = e.server.Do(apitest.Request{Method: http.MethodGet, Path: "/game/1/details"})
+	resp = e.server.Do(apitest.Request{Method: http.MethodGet, Path: "/game/1/details", As: &strict})
 	e.server.Expect(resp, http.StatusOK, 0)
 	want = `{"id":1,"extra_info":[{"key":"官网","value":"https://example.test"}],"tags":[{"tag_alias":null,"tag":{"id":3,"name":"school","aliases":["学园"],"count":9}}],` +
 		`"intro_jp":"紹介","intro_zh":"简介","intro_en":"","images":[{"url":"safe.webp","dims":[3,4],"thumb_hash":"safe-hash","sexual":0,"violence":0}],"staffs":[{"name":"Writer","role":"剧本"}],"nsfw":false,` +
 		`"link":[{"id":4,"name":"official","label":"Official","url":"https://example.test"}],` +
-		`"relations_from":[{"id":6,"relation":"SEQUEL","to_game_id":2,"to_game":` + sequelCard + `}],"content_limit":0}`
+		`"relations_from":[{"id":6,"relation":"SEQUEL","to_game_id":2,"to_game":` + sequelCard + `}],"content_limit":1}`
 	if string(resp.Data) != want {
 		t.Fatalf("unexpected details\n got %s\nwant %s", resp.Data, want)
 	}

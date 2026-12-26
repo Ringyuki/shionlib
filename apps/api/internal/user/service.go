@@ -62,7 +62,7 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (User, error) 
 			Email:           in.Email,
 			PasswordHash:    &hash,
 			Lang:            lang,
-			ContentLimit:    actor.ContentLimitNeverShow,
+			ContentLimit:    actor.ContentLimitOfNewAccounts,
 			EmailVerifiedAt: &verifiedAt,
 		})
 		return err

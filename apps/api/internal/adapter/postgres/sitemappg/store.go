@@ -21,6 +21,11 @@ const publicResource = `r.status = 1 AND r.published_at IS NOT NULL
 
 const resourceModified = `GREATEST(r.published_at, (SELECT MAX(e.created) FROM game_download_resource_events e WHERE e.resource_id = r.id))`
 
+const developerWorks = `EXISTS (
+  SELECT 1 FROM game_developer_relations c
+  JOIN games g ON g.id = c.game_id AND ` + visibleGame + `
+  WHERE c.developer_id = d.id)`
+
 const translatorWorks = `EXISTS (
   SELECT 1 FROM game_download_resource_translators c
   JOIN game_download_resources r ON r.id = c.resource_id AND r.status = 1 AND r.published_at IS NOT NULL
@@ -38,10 +43,12 @@ var underReview = int(download.CheckHarmfulPendingReview)
 
 var queries = map[sitemap.Section]sectionQuery{
 	sitemap.SectionGame: {
-		count: `SELECT COUNT(*) FROM games g WHERE ` + visibleGame,
+		count: `SELECT COUNT(*) FROM games g WHERE ` + visibleGame + ` AND EXISTS (
+  SELECT 1 FROM game_download_resources r WHERE r.game_id = g.id AND ` + publicResource + `)`,
 		entries: `SELECT g.id, 0, MAX(` + resourceModified + `)
-  FROM games g LEFT JOIN game_download_resources r ON r.game_id = g.id AND ` + publicResource + `
+  FROM games g JOIN game_download_resources r ON r.game_id = g.id AND ` + publicResource + `
   WHERE ` + visibleGame + ` GROUP BY g.id ORDER BY g.id OFFSET $2 LIMIT $3`,
+		countArgs: []any{underReview},
 		entryArgs: []any{underReview},
 	},
 	sitemap.SectionResource: {
@@ -61,12 +68,8 @@ var queries = map[sitemap.Section]sectionQuery{
 		entryArgs: []any{string(walkthrough.StatusPublished)},
 	},
 	sitemap.SectionDeveloper: {
-		count:   `SELECT COUNT(*) FROM game_developers`,
-		entries: `SELECT id, 0, NULL::timestamp FROM game_developers ORDER BY id OFFSET $1 LIMIT $2`,
-	},
-	sitemap.SectionCharacter: {
-		count:   `SELECT COUNT(*) FROM game_characters`,
-		entries: `SELECT id, 0, NULL::timestamp FROM game_characters ORDER BY id OFFSET $1 LIMIT $2`,
+		count:   `SELECT COUNT(*) FROM game_developers d WHERE ` + developerWorks,
+		entries: `SELECT d.id, 0, NULL::timestamp FROM game_developers d WHERE ` + developerWorks + ` ORDER BY d.id OFFSET $1 LIMIT $2`,
 	},
 	sitemap.SectionTranslator: {
 		count:   `SELECT COUNT(*) FROM translators t WHERE ` + translatorWorks,

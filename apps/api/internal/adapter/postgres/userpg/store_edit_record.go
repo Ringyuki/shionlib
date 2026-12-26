@@ -31,7 +31,7 @@ func NewEditRecordStore(client *ent.Client) *EditRecordStore {
 func (s *EditRecordStore) ListByActor(ctx context.Context, actorID int, viewer actor.Actor, page user.Page) ([]user.EditRecord, int, error) {
 	db := postgres.Client(ctx, s.client)
 	query := db.EditRecord.Query().Where(editrecord.ActorID(actorID))
-	if !viewer.IncludesRated() {
+	if !viewer.SeesRated() {
 		query.Where(targetsSafeGames())
 	}
 	total, err := query.Clone().Count(ctx)

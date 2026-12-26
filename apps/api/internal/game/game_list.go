@@ -36,20 +36,21 @@ const (
 )
 
 type ListQuery struct {
-	Page         Page
-	DeveloperID  *int
-	CharacterID  *int
-	TranslatorID *int
-	Tags         []string
-	ExcludeTags  []string
-	Platforms    []string
-	Years        []int
-	Months       []int
-	SortBy       SortBy
-	SortOrder    SortOrder
-	StartDate    *time.Time
-	EndDate      *time.Time
-	Resources    ResourceRule
+	Page                  Page
+	DeveloperID           *int
+	CharacterID           *int
+	TranslatorID          *int
+	Tags                  []string
+	ExcludeTags           []string
+	Platforms             []string
+	Years                 []int
+	Months                []int
+	SortBy                SortBy
+	SortOrder             SortOrder
+	StartDate             *time.Time
+	EndDate               *time.Time
+	Resources             ResourceRule
+	DeveloperHasResources bool
 }
 
 func (q ListQuery) entityPage() bool {
@@ -58,17 +59,18 @@ func (q ListQuery) entityPage() bool {
 
 type ListFilter struct {
 	Visibility
-	DeveloperID    *int
-	CharacterID    *int
-	TranslatorID   *int
-	Tags           []string
-	ExcludeTags    []string
-	Platforms      []string
-	ReleasePeriods []string
-	ReleasedAfter  *time.Time
-	ReleasedBefore *time.Time
-	SortBy         SortBy
-	SortOrder      SortOrder
+	DeveloperID           *int
+	CharacterID           *int
+	TranslatorID          *int
+	Tags                  []string
+	ExcludeTags           []string
+	Platforms             []string
+	ReleasePeriods        []string
+	ReleasedAfter         *time.Time
+	ReleasedBefore        *time.Time
+	DeveloperHasResources bool
+	SortBy                SortBy
+	SortOrder             SortOrder
 }
 
 func (f ListFilter) RequiresPublicResource() bool {

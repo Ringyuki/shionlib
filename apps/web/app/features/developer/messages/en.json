@@ -14,6 +14,11 @@
   "noWorks": "No works of this developer are listed yet",
   "seo": {
     "lead": "{name} has {count, plural, one {# game} other {# games}}, including {known}. ",
-    "aliased": "{name} (also known as {aliases}) has {count, plural, one {# game} other {# games}}, including {known}. "
+    "aliased": "{name} (also known as {aliases}) has {count, plural, one {# game} other {# games}}, including {known}. ",
+    "titled": "Galgames by {name} ({count, number})",
+    "index": {
+      "title": "Galgame developers",
+      "description": "The galgame developers on Shionlib, those with the most games first, with their games and downloads."
+    }
   }
 }

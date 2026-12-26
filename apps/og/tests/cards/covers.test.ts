@@ -13,9 +13,9 @@ const cover = (overrides: Partial<Cover>): Cover => ({
 })
 
 describe('coverOf', () => {
-  it('prefers the package front over the first cover', () => {
+  it('shows the first cover, the one the catalog source shows, whatever its type', () => {
     const chosen = coverOf([cover({ url: 'first' }), cover({ type: 'pkgfront', url: 'front' })])
-    expect(chosen?.src).toBe('front')
+    expect(chosen?.src).toBe('first')
   })
 
   it('never shows a rated cover that the API did not mask', () => {

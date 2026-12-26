@@ -18,5 +18,9 @@
     "resources": "No new resources",
     "comments": "No new comments",
     "walkthroughs": "No new walkthroughs"
+  },
+  "seo": {
+    "title": "Latest galgame resources and walkthroughs",
+    "description": "The galgame resources, walkthroughs and comments made public on Shionlib most recently."
   }
 }

@@ -1,5 +1,4 @@
 import { createFormatter, createTranslator } from 'use-intl/core'
-import type { Schema } from '~/shared/api/types'
 import { labelOf } from '~/shared/i18n/labels'
 import { siteTimeZone } from '~/shared/i18n/site-time'
 import {
@@ -24,8 +23,11 @@ import {
   type GameHeader,
   type GameTab,
 } from './game'
+import { distinct, headlineOffer, type Offer, type Offered } from './game-offer'
 
-type Offered = Pick<Schema<'DownloadResourceDTO'>, 'platform' | 'language'>
+const machineTranslated = /^（机器翻译）\s*/
+
+const searchedTabs: readonly GameTab[] = ['resources', 'characters']
 
 export type GameHeadData = {
   header: GameHeader
@@ -33,51 +35,69 @@ export type GameHeadData = {
   resources: readonly Offered[]
 }
 
-function distinct(values: readonly string[]): string[] {
-  return [...new Set(values)]
+function downloadOf({ version, devices }: Offer, { locale, messages }: HeadTexts): string {
+  const t = createTranslator({ locale, messages, namespace: 'game.seo' })
+  const names = { ...messages.game.platform, ...messages.game.seo.device }
+  const named = devices.map(device => labelOf(names, device)).join('+')
+  return version === 'original' && named === ''
+    ? t('download.plain')
+    : t(`download.${version}`, { devices: named }).trim()
 }
 
-export function gameHeadTitle(header: GameHeader, { locale, messages }: HeadTexts): string {
+export function gameHeadTitle({ header, resources }: GameHeadData, texts: HeadTexts): string {
+  const { locale, messages } = texts
   const t = createTranslator({ locale, messages, namespace: 'game.seo' })
   const title = gameTitle(header, locale)
   const original = originalTitle(header, locale)
-  return original === undefined ? title : t('titled', { title, original })
+  const offer = headlineOffer(resources, locale)
+  if (offer === undefined) {
+    return original === undefined ? t('record', { title }) : t('recordOf', { title, original })
+  }
+  const download = downloadOf(offer, texts)
+  return original === undefined
+    ? t('offer', { title, download })
+    : t('offerOf', { title, download, original })
 }
 
-function leadOf({ header }: GameHeadData, { locale, messages }: HeadTexts): string {
+function creditOf({ header }: GameHeadData, { locale, messages }: HeadTexts): string {
   const t = createTranslator({ locale, messages, namespace: 'game.seo' })
   const format = createFormatter({ locale, timeZone: siteTimeZone })
-  const title = gameTitle(header, locale)
   const developers = format.list(developerNames(header))
   const released = releaseDate(header)
   const date = released === undefined ? '' : format.dateTime(released, { dateStyle: 'long' })
   if (developers !== '' && date !== '') {
-    return t('madeOn', { title, developers, date })
+    return t('madeOn', { developers, date })
   }
   if (developers !== '') {
-    return t('made', { title, developers })
+    return t('made', { developers })
   }
-  return date === '' ? '' : t('released', { title, date })
+  return date === '' ? '' : t('released', { date })
 }
 
-function offerOf(resources: readonly Offered[], { locale, messages }: HeadTexts): string {
-  if (resources.length === 0) {
-    return ''
-  }
+function openingOf(data: GameHeadData, texts: HeadTexts): string {
+  const { locale, messages } = texts
+  const { header, resources } = data
   const t = createTranslator({ locale, messages, namespace: 'game.seo' })
+  const title = gameTitle(header, locale)
+  const credit = creditOf(data, texts)
+  if (resources.length === 0) {
+    return credit === '' ? '' : t('subject', { title }) + credit
+  }
   const format = createFormatter({ locale, timeZone: siteTimeZone })
   const platforms = distinct(resources.flatMap(resource => resource.platform ?? []))
   const languages = distinct(resources.flatMap(resource => resource.language ?? []))
-  return t('resources', {
+  const offered = t('resources', {
+    title,
     count: resources.length,
     platforms: format.list(platforms.map(key => labelOf(messages.game.platform, key))),
-    languages: format.list(languages.map(key => labelOf(messages.game.language, key))),
+    languages: format.list(languages.map(key => labelOf(messages.game.seo.language, key))),
   })
+  return offered + credit
 }
 
 export function gameHeadDescription(data: GameHeadData, texts: HeadTexts): string {
   const intro = bbcodePlainText(preferredIntro(data.details, texts.locale))
-  return clipped([leadOf(data, texts), offerOf(data.resources, texts), intro].join(''))
+  return clipped(openingOf(data, texts) + intro.replace(machineTranslated, ''))
 }
 
 function videoGame(
@@ -113,13 +133,14 @@ export function gameHead(
 ): PageHead {
   const { header } = data
   const { locale, messages } = texts
-  const title = gameHeadTitle(header, texts)
-  const named =
-    tab === 'resources' ? title : `${gameTitle(header, locale)} ${messages.game.tabs[tab]}`
   return {
-    title: named,
+    title:
+      tab === 'resources'
+        ? gameHeadTitle(data, texts)
+        : `${gameTitle(header, locale)} ${messages.game.tabs[tab]}`,
     description: gameHeadDescription(data, texts),
     image: shareImage(`/game/${header.id}`, gameTitle(header, locale)),
+    indexable: searchedTabs.includes(tab),
     structured: at => [
       ...(tab === 'resources' ? [videoGame(data, texts, at)] : []),
       breadcrumbs(at, [
