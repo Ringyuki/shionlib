@@ -86,7 +86,7 @@ export function pageMeta(args: HeadArgs, head: PageHead | undefined): MetaDescri
   const path = pathOf(args.location.pathname)
   const url = `${site.siteUrl}${path}${page !== undefined && page > 1 ? `?page=${page}` : ''}`
   const image = head.image ?? shareImage('/default', siteName)
-  const description = head.description === undefined ? undefined : clipped(head.description)
+  const description = clipped(head.description ?? '') || undefined
   const at = (target: string) => `${site.siteUrl}${target}`
   const tags: (MetaDescriptor | undefined)[] = [
     { title },

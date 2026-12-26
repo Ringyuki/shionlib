@@ -439,10 +439,10 @@
     }
   },
   "seo": {
-    "download": "{words} download",
-    "lead": "A resource of {title} for {platforms} in {languages}. ",
-    "translators": "Translated by {names}. ",
-    "form": "{form}. ",
-    "files": "{count, plural, one {# file} other {# files}}, {size}. "
+    "edition": "{languages} version",
+    "editionDownload": "{languages} version download",
+    "download": "download",
+    "credited": "{words} ({names})",
+    "lead": "{title}, {edition}{offer, select, yes {, free download} other {}}, {count, plural, one {# file} other {# files}}, {size}{form, select, none {} other {, {form}}}{names, select, none {} other {, translated by {names}}}. "
   }
 }

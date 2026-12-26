@@ -439,10 +439,10 @@
     }
   },
   "seo": {
-    "download": "{words} ダウンロード",
-    "lead": "『{title}』の{platforms}向け、{languages}のリソースです。",
-    "translators": "翻訳は {names}。",
-    "form": "形式は{form}。",
-    "files": "ファイル {count, number} 件、{size}。"
+    "edition": "{languages}版",
+    "editionDownload": "{languages}版ダウンロード",
+    "download": "ダウンロード",
+    "credited": "{words}（{names}）",
+    "lead": "『{title}』{edition}{offer, select, yes {の無料ダウンロード} other {}}、ファイル {count, number} 件、{size}{form, select, none {} other {、{form}}}{names, select, none {} other {、翻訳は {names}}}。"
   }
 }

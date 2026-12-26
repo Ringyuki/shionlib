@@ -3,6 +3,8 @@ import { worksPageSize, type GameHeader, type Works, type WorksOf } from './game
 import { orderQuery, type GameOrder } from './game-order'
 import { bangumiScore, scoreSites, vndbScore, type Scores } from './game-score'
 
+export const scoreDeadline = 2000
+
 export async function loadGamePage(api: ApiClient, id: number) {
   const params = { params: { path: { id } } }
   const [header, details, characters] = await Promise.all([
@@ -13,6 +15,13 @@ export async function loadGamePage(api: ApiClient, id: number) {
   return { header, details, characters: characters.characters ?? [] }
 }
 
+function inTime<Value>(answer: Promise<Value>): Promise<Value | undefined> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve(undefined), scoreDeadline)
+    void answer.then(resolve, reject).finally(() => clearTimeout(timer))
+  })
+}
+
 export async function loadScores(
   api: ApiClient,
   game: Pick<GameHeader, 'id' | 'b_id' | 'v_id'>,
@@ -21,9 +30,11 @@ export async function loadScores(
   const sources = new Set(scoreSites(game).map(site => site.source))
   const [bangumi, vndb] = await Promise.allSettled([
     sources.has('bangumi')
-      ? api.get('/game/score/bangumi/{id}', params).then(bangumiScore)
+      ? inTime(api.get('/game/score/bangumi/{id}', params).then(bangumiScore))
       : undefined,
-    sources.has('vndb') ? api.get('/game/score/vndb/{id}', params).then(vndbScore) : undefined,
+    sources.has('vndb')
+      ? inTime(api.get('/game/score/vndb/{id}', params).then(vndbScore))
+      : undefined,
   ])
   return { bangumi: settled(bangumi), vndb: settled(vndb) }
 }

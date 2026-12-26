@@ -1,9 +1,10 @@
-import { createTranslator } from 'use-intl/core'
-import { gamePath, gameTitle } from '~/features/game'
+import { createFormatter, createTranslator } from 'use-intl/core'
+import { gameHead, gamePath, gameTitle, type GameHeadData } from '~/features/game'
+import { siteTimeZone } from '~/shared/i18n/site-time'
 import { bbcodePlainText } from '~/shared/markup/bbcode'
 import { clipped, shareImage, type HeadTexts, type PageHead } from '~/shared/seo/seo'
 import { breadcrumbs } from '~/shared/seo/structured-data'
-import { characterName, characterPath, type CharacterContent } from './character'
+import { characterName, characterPath, type CastCredit, type CharacterContent } from './character'
 
 const introOrder = {
   zh: ['intro_zh', 'intro_jp', 'intro_en'],
@@ -34,6 +35,7 @@ export function characterHead({ character, works }: CharacterContent, texts: Hea
     title,
     description: clipped(lead + bbcodePlainText(intro)),
     image: shareImage(`/character/${character.id}`, name),
+    indexable: works.total > 0,
     structured: at => [
       breadcrumbs(at, [
         ...(game === undefined
@@ -43,4 +45,27 @@ export function characterHead({ character, works }: CharacterContent, texts: Hea
       ]),
     ],
   }
+}
+
+export function castHead(
+  data: GameHeadData & { characters: readonly CastCredit[] },
+  texts: HeadTexts,
+): PageHead {
+  const { locale, messages } = texts
+  const t = createTranslator({ locale, messages, namespace: 'character.seo' })
+  const format = createFormatter({ locale, timeZone: siteTimeZone })
+  const names = data.characters.map(credit => characterName(credit.character, locale))
+  const head = gameHead(data, texts, 'characters')
+  return names.length === 0
+    ? { ...head, indexable: false }
+    : {
+        ...head,
+        description: clipped(
+          t('cast', {
+            game: gameTitle(data.header, locale),
+            count: names.length,
+            known: format.list(names.slice(0, 8)),
+          }),
+        ),
+      }
 }

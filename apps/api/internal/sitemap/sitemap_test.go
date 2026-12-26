@@ -31,7 +31,7 @@ var modified = time.Date(2026, 10, 3, 1, 2, 3, 0, time.UTC)
 
 func TestSectionsCountOnePagePerFiftyThousandEntries(t *testing.T) {
 	cache := gametest.NewCache()
-	s := &store{counts: map[sitemap.Section]int{sitemap.SectionGame: 3, sitemap.SectionCharacter: 50001}}
+	s := &store{counts: map[sitemap.Section]int{sitemap.SectionGame: 3, sitemap.SectionTranslator: 50001}}
 	service := sitemap.NewService(s, cache)
 	sections, err := service.Sections(context.Background())
 	if err != nil {
@@ -42,8 +42,7 @@ func TestSectionsCountOnePagePerFiftyThousandEntries(t *testing.T) {
 		{Section: sitemap.SectionResource, Pages: 0},
 		{Section: sitemap.SectionWalkthrough, Pages: 0},
 		{Section: sitemap.SectionDeveloper, Pages: 0},
-		{Section: sitemap.SectionCharacter, Pages: 2},
-		{Section: sitemap.SectionTranslator, Pages: 0},
+		{Section: sitemap.SectionTranslator, Pages: 2},
 	}
 	if !reflect.DeepEqual(sections, want) {
 		t.Fatalf("unexpected sections %+v", sections)

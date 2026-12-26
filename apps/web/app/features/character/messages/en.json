@@ -38,6 +38,7 @@
     "named": "{name} ({original})",
     "titled": "{name} - {game}",
     "lead": "{name} is a character in {game}. ",
-    "voiced": "{name} is a character in {game}, voiced by {actor}. "
+    "voiced": "{name} is a character in {game}, voiced by {actor}. ",
+    "cast": "{game} has {count, plural, one {# character} other {# characters}}, including {known}. "
   }
 }

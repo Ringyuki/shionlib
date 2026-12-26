@@ -7,5 +7,9 @@
   "count": "{total, plural, one {# game} other {# games}}",
   "onlyWithResources": "Only games with resources",
   "empty": "No releases are listed for this month yet",
-  "emptyNarrowed": "Games without resources are not shown. Turn off \"Only games with resources\" to see every release of this month."
+  "emptyNarrowed": "Games without resources are not shown. Turn off \"Only games with resources\" to see every release of this month.",
+  "seo": {
+    "title": "Galgame releases of {month}",
+    "description": "The galgames released in {month} by date, with their information and downloads."
+  }
 }

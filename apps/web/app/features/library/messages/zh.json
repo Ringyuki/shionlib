@@ -30,5 +30,9 @@
     "year": "{value} 年",
     "any": "包含没有资源的游戏",
     "required": "仅有资源的游戏"
+  },
+  "seo": {
+    "title": "Galgame 资源库：游戏本体与汉化版下载",
+    "description": "浏览 Shionlib 收录的 Galgame，可按标签、平台和发售时间筛选，免费下载游戏本体与汉化版。"
   }
 }

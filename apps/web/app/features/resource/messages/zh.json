@@ -439,10 +439,10 @@
     }
   },
   "seo": {
-    "download": "{words} 下载",
-    "lead": "《{title}》的资源，平台为 {platforms}，语言为{languages}。",
-    "translators": "由 {names} 翻译。",
-    "form": "形态为{form}。",
-    "files": "共 {count, number} 个文件，{size}。"
+    "edition": "{languages}版",
+    "editionDownload": "{languages}版下载",
+    "download": "下载",
+    "credited": "{words}（{names}）",
+    "lead": "《{title}》{edition}{offer, select, yes {免费下载} other {}}，共 {count, number} 个文件，{size}{form, select, none {} other {，{form}}}{names, select, none {} other {，由 {names} 翻译}}。"
   }
 }

@@ -11443,7 +11443,7 @@ export type components = {
             /** Format: int64 */
             pages: number;
             /** @enum {string} */
-            section: "game" | "resource" | "walkthrough" | "developer" | "character" | "translator";
+            section: "game" | "resource" | "walkthrough" | "developer" | "translator";
         };
         SponsorOrderCreatedDTO: {
             /** @description Pass as ?token= to GET /sponsor/order/{id} to refresh an order without signing in */
@@ -20859,7 +20859,7 @@ export interface operations {
             header?: never;
             path: {
                 /** @description Kind of page the entries lead to */
-                section: "game" | "resource" | "walkthrough" | "developer" | "character" | "translator";
+                section: "game" | "resource" | "walkthrough" | "developer" | "translator";
                 /** @description 1-based page of at most 50,000 entries */
                 page: number;
             };

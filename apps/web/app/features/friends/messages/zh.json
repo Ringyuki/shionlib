@@ -1,4 +1,8 @@
 {
   "title": "友情链接",
-  "empty": "暂无友情链接"
+  "empty": "暂无友情链接",
+  "seo": {
+    "title": "友情链接",
+    "description": "Shionlib（书音的图书馆）的友情链接。"
+  }
 }

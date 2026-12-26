@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createApi } from '~/shared/api/client'
 import { fakeApi } from '~/shared/api/testing'
 import { loadScores } from './game.use-cases'
@@ -27,6 +27,34 @@ describe('loadScores', () => {
       fetch: () => Promise.reject(new TypeError('fetch failed')),
     })
     await expect(loadScores(api, game)).resolves.toEqual({ bangumi: undefined, vndb: undefined })
+  })
+
+  it('gives up on a source that does not answer in time and keeps the other', async () => {
+    vi.useFakeTimers()
+    try {
+      const api = createApi({
+        baseUrl: 'http://api.test',
+        fetch: request =>
+          request.url.includes('bangumi')
+            ? new Promise<Response>(() => {})
+            : Promise.resolve(
+                Response.json({
+                  code: 0,
+                  message: '',
+                  data: { id: 'v60663', rating: 82.4, average: 82.4, votecount: 502 },
+                }),
+              ),
+      })
+      const scores = loadScores(api, game)
+      await vi.advanceTimersByTimeAsync(scoreDeadline)
+      await expect(scores).resolves.toEqual({
+        bangumi: undefined,
+        vndb: { value: 8.24, votes: 502 },
+      })
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('asks only the sources the game is linked to', async () => {

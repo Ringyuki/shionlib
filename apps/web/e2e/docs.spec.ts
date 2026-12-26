@@ -15,7 +15,7 @@ test('lists the documents in the order they are read and opens one from its row'
   await page.goto('/zh')
   await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '文档' }).click()
   await expect(page).toHaveURL(/\/zh\/docs$/)
-  await expect(page).toHaveTitle('文档 - Shionlib')
+  await expect(page).toHaveTitle('Galgame 下载、解压与运行教程 - Shionlib')
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(['指南', '关于', '开发'])
   const guides = page.getByRole('region', { name: '指南' }).getByRole('link')
   await expect(guides).toHaveCount(12)

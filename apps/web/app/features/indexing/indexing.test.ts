@@ -1,14 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { locatedEntries, robotsText, sitemapIndex, urlSet } from './indexing'
+import { docsIn } from '~/features/docs/docs.server'
+import { locales } from '~/shared/i18n/locale'
+import { locatedEntries, locatedPages, robotsText, sitemapIndex, urlSet } from './indexing'
 import { sitemapRequestFrom } from './indexing.schema'
 
 describe('robotsText', () => {
   it('keeps crawlers out of private pages and names the sitemap', () => {
     const text = robotsText('https://shionlib.com')
     expect(text).toContain('Disallow: /api/\n')
-    expect(text).toContain('Disallow: /*/user/settings\n')
-    expect(text).not.toContain('Disallow: /en')
+    for (const locale of locales) {
+      expect(text).toContain(`Disallow: /${locale}/user/settings\n`)
+      expect(text).toContain(`Disallow: /${locale}/game/*/walkthrough/edit\n`)
+      expect(text).not.toContain(`Disallow: /${locale}\n`)
+    }
     expect(text.endsWith('Sitemap: https://shionlib.com/sitemap.xml\n')).toBe(true)
+  })
+})
+
+describe('the pages of the site in the sitemap', () => {
+  it('are never closed to crawlers', () => {
+    const closed = [...robotsText('https://shionlib.com').matchAll(/^Disallow: (.+)$/gm)].map(
+      ([, path = '']) => path,
+    )
+    const pages = locatedPages(docsIn('zh')).map(page => page.path)
+    expect(pages).toContain('/zh/docs/guides/upload-game-files')
+    expect(pages.filter(page => closed.some(path => page.startsWith(path)))).toEqual([])
   })
 })
 
@@ -16,13 +32,13 @@ describe('sitemaps', () => {
   it('lists the pages of every section after the site pages', () => {
     const index = sitemapIndex('https://shionlib.com', [
       { section: 'game', pages: 1 },
-      { section: 'character', pages: 2 },
+      { section: 'resource', pages: 2 },
       { section: 'walkthrough', pages: 0 },
     ])
     expect(index).toContain('<loc>https://shionlib.com/sitemap.xml?section=pages</loc>')
     expect(index).toContain('<loc>https://shionlib.com/sitemap.xml?section=game&amp;page=1</loc>')
     expect(index).toContain(
-      '<loc>https://shionlib.com/sitemap.xml?section=character&amp;page=2</loc>',
+      '<loc>https://shionlib.com/sitemap.xml?section=resource&amp;page=2</loc>',
     )
     expect(index).not.toContain('walkthrough')
   })

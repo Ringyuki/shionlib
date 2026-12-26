@@ -14,6 +14,11 @@
   "fieldPlaceholder": "Type a name to search or add",
   "create": "Add \"{name}\"",
   "seo": {
-    "lead": "{name} has translated {count, plural, one {# game} other {# games}}, including {known}. "
+    "lead": "{name} has translated {count, plural, one {# game} other {# games}}, including {known}. ",
+    "titled": "Galgames translated by {name} ({count, number})",
+    "index": {
+      "title": "Galgame translation groups",
+      "description": "The groups and people who translate galgames on Shionlib, with the games they translated and their downloads."
+    }
   }
 }

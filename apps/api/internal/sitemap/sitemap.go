@@ -11,11 +11,10 @@ const (
 	SectionResource    Section = "resource"
 	SectionWalkthrough Section = "walkthrough"
 	SectionDeveloper   Section = "developer"
-	SectionCharacter   Section = "character"
 	SectionTranslator  Section = "translator"
 )
 
-var Sections = []Section{SectionGame, SectionResource, SectionWalkthrough, SectionDeveloper, SectionCharacter, SectionTranslator}
+var Sections = []Section{SectionGame, SectionResource, SectionWalkthrough, SectionDeveloper, SectionTranslator}
 
 const (
 	PageSize = 50000

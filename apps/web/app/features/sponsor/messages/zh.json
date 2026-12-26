@@ -79,5 +79,9 @@
   },
   "issue": {
     "amount": "请填写金额"
+  },
+  "seo": {
+    "title": "赞助墙",
+    "description": "为 Shionlib（书音的图书馆）提供支持的赞助者。"
   }
 }

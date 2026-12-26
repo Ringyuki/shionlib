@@ -40,49 +40,88 @@ func (f fixture) resource(t *testing.T, gameID int, check download.CheckStatus) 
 	return resource.ID
 }
 
+func (f fixture) credit(t *testing.T, name string, resourceID int) int {
+	t.Helper()
+	translator := f.db.Ent.Translator.Create().SetName(name).SetNameKey(name).SaveX(f.ctx).ID
+	f.db.Ent.GameDownloadResourceTranslator.Create().SetResourceID(resourceID).SetTranslatorID(translator).ExecX(f.ctx)
+	return translator
+}
+
+func (f fixture) developer(t *testing.T, name string, gameIDs ...int) int {
+	t.Helper()
+	developer := f.db.Ent.GameDeveloper.Create().SetName(name).SaveX(f.ctx).ID
+	for _, gameID := range gameIDs {
+		f.db.Ent.GameDeveloperRelation.Create().SetGameID(gameID).SetDeveloperID(developer).SetRole("开发").ExecX(f.ctx)
+	}
+	return developer
+}
+
+func (f fixture) expect(t *testing.T, section sitemap.Section, ids ...int) []sitemap.Entry {
+	t.Helper()
+	store := sitemappg.NewStore(f.db.Ent)
+	count, err := store.Count(f.ctx, section)
+	if err != nil || count != len(ids) {
+		t.Fatalf("%s count: %d %v, want %d", section, count, err, len(ids))
+	}
+	entries, err := store.Entries(f.ctx, section, 0, 10)
+	if err != nil || len(entries) != len(ids) {
+		t.Fatalf("%s entries: %+v %v, want %v", section, entries, err, ids)
+	}
+	for i, id := range ids {
+		if entries[i].ID != id {
+			t.Fatalf("%s entries: %+v, want %v", section, entries, ids)
+		}
+	}
+	return entries
+}
+
 func TestStoreListsPublicEntriesWithTheirLastChange(t *testing.T) {
 	db := pgtest.New(t)
 	f := fixture{db: db, ctx: context.Background()}
 	bare := db.Game(t)
+	safe := db.Game(t)
 	adult := db.Game(t, func(c *ent.GameCreate) { c.SetNsfw(true) })
-	db.Game(t, func(c *ent.GameCreate) { c.SetStatus(2) })
+	f.resource(t, db.Game(t, func(c *ent.GameCreate) { c.SetStatus(2) }), download.CheckOK)
+	f.resource(t, db.Game(t), download.CheckHarmfulPendingReview)
+	plain := f.resource(t, safe, download.CheckOK)
 	resource := f.resource(t, adult, download.CheckOK)
 	f.resource(t, adult, download.CheckHarmfulPendingReview)
 	db.Ent.GameDownloadResourceEvent.Create().SetResourceID(resource).SetKind("edited").SetCreated(edited).ExecX(f.ctx)
 	walkthrough := db.Ent.Walkthrough.Create().SetGameID(bare).SetCreatorID(db.User(t)).SetText("guide").SetStatus(entwalkthrough.StatusPUBLISHED).SetUpdated(published).SaveX(f.ctx).ID
 	db.Ent.Walkthrough.Create().SetGameID(bare).SetCreatorID(db.User(t)).SetText("draft").SetStatus(entwalkthrough.StatusDRAFT).ExecX(f.ctx)
-	credited := db.Ent.Translator.Create().SetName("组").SetNameKey("组").SaveX(f.ctx).ID
-	db.Ent.Translator.Create().SetName("空").SetNameKey("空").ExecX(f.ctx)
-	db.Ent.GameDownloadResourceTranslator.Create().SetResourceID(resource).SetTranslatorID(credited).ExecX(f.ctx)
-	developer := db.Ent.GameDeveloper.Create().SetName("dev").SaveX(f.ctx).ID
 
-	store := sitemappg.NewStore(db.Ent)
-	for section, want := range map[sitemap.Section]int{sitemap.SectionGame: 2, sitemap.SectionResource: 1, sitemap.SectionWalkthrough: 1, sitemap.SectionDeveloper: 1, sitemap.SectionCharacter: 0, sitemap.SectionTranslator: 1} {
-		if count, err := store.Count(f.ctx, section); err != nil || count != want {
-			t.Fatalf("%s count: %d %v", section, count, err)
-		}
+	games := f.expect(t, sitemap.SectionGame, safe, adult)
+	if !games[0].Modified.Equal(published) || !games[1].Modified.Equal(edited) {
+		t.Fatalf("games: %+v", games)
 	}
-	games, err := store.Entries(f.ctx, sitemap.SectionGame, 0, 10)
-	if err != nil || len(games) != 2 || games[0].ID != bare || games[0].Modified != nil || games[1].ID != adult || !games[1].Modified.Equal(edited) {
-		t.Fatalf("games: %+v %v", games, err)
-	}
-	if second, err := store.Entries(f.ctx, sitemap.SectionGame, 1, 10); err != nil || len(second) != 1 || second[0].ID != adult {
+	if second, err := sitemappg.NewStore(db.Ent).Entries(f.ctx, sitemap.SectionGame, 1, 10); err != nil || len(second) != 1 || second[0].ID != adult {
 		t.Fatalf("offset: %+v %v", second, err)
 	}
-	resources, err := store.Entries(f.ctx, sitemap.SectionResource, 0, 10)
-	if err != nil || len(resources) != 1 || resources[0].ID != resource || resources[0].GameID != adult || !resources[0].Modified.Equal(edited) {
-		t.Fatalf("resources: %+v %v", resources, err)
+	resources := f.expect(t, sitemap.SectionResource, plain, resource)
+	if resources[1].GameID != adult || !resources[1].Modified.Equal(edited) {
+		t.Fatalf("resources: %+v", resources)
 	}
-	walkthroughs, err := store.Entries(f.ctx, sitemap.SectionWalkthrough, 0, 10)
-	if err != nil || len(walkthroughs) != 1 || walkthroughs[0].ID != walkthrough || walkthroughs[0].GameID != bare || !walkthroughs[0].Modified.Equal(published) {
-		t.Fatalf("walkthroughs: %+v %v", walkthroughs, err)
+	walkthroughs := f.expect(t, sitemap.SectionWalkthrough, walkthrough)
+	if walkthroughs[0].GameID != bare || !walkthroughs[0].Modified.Equal(published) {
+		t.Fatalf("walkthroughs: %+v", walkthroughs)
 	}
-	translators, err := store.Entries(f.ctx, sitemap.SectionTranslator, 0, 10)
-	if err != nil || len(translators) != 1 || translators[0].ID != credited || translators[0].Modified != nil {
-		t.Fatalf("translators: %+v %v", translators, err)
+}
+
+func TestStoreLeavesOutCreditsWhosePagesAreEmpty(t *testing.T) {
+	db := pgtest.New(t)
+	f := fixture{db: db, ctx: context.Background()}
+	adult := db.Game(t, func(c *ent.GameCreate) { c.SetNsfw(true) })
+	hidden := db.Game(t, func(c *ent.GameCreate) { c.SetStatus(2) })
+
+	known := f.developer(t, "known", adult, hidden)
+	f.developer(t, "unseen", hidden)
+	f.developer(t, "without works")
+	if developers := f.expect(t, sitemap.SectionDeveloper, known); developers[0].Modified != nil {
+		t.Fatalf("developers: %+v", developers)
 	}
-	developers, err := store.Entries(f.ctx, sitemap.SectionDeveloper, 0, 10)
-	if err != nil || len(developers) != 1 || developers[0].ID != developer {
-		t.Fatalf("developers: %+v %v", developers, err)
-	}
+
+	credited := f.credit(t, "组", f.resource(t, adult, download.CheckOK))
+	f.credit(t, "隐藏", f.resource(t, hidden, download.CheckOK))
+	db.Ent.Translator.Create().SetName("空").SetNameKey("空").ExecX(f.ctx)
+	f.expect(t, sitemap.SectionTranslator, credited)
 }

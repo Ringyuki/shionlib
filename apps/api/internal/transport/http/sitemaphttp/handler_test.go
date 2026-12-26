@@ -41,7 +41,7 @@ func TestSectionsAndEntries(t *testing.T) {
 	server := setup(t)
 	resp := server.Do(apitest.Request{Method: http.MethodGet, Path: "/sitemap/sections"})
 	server.Expect(resp, http.StatusOK, 0)
-	want := `[{"section":"game","pages":0},{"section":"resource","pages":0},{"section":"walkthrough","pages":1},{"section":"developer","pages":0},{"section":"character","pages":0},{"section":"translator","pages":0}]`
+	want := `[{"section":"game","pages":0},{"section":"resource","pages":0},{"section":"walkthrough","pages":1},{"section":"developer","pages":0},{"section":"translator","pages":0}]`
 	if string(resp.Data) != want {
 		t.Fatalf("unexpected sections\n got %s\nwant %s", resp.Data, want)
 	}

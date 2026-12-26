@@ -79,5 +79,9 @@
   },
   "issue": {
     "amount": "Enter an amount"
+  },
+  "seo": {
+    "title": "Sponsor wall",
+    "description": "The sponsors who support Shionlib."
   }
 }

@@ -14,6 +14,11 @@
   "fieldPlaceholder": "输入名称搜索或新建",
   "create": "新建“{name}”",
   "seo": {
-    "lead": "{name} 共翻译了 {count, number} 部作品，包括 {known}。"
+    "lead": "{name} 共翻译了 {count, number} 部作品，包括 {known}。",
+    "titled": "{name} 汉化作品（{count, number} 部）",
+    "index": {
+      "title": "Galgame 汉化组列表",
+      "description": "Shionlib 收录的 Galgame 汉化组与个人汉化者，可查看其翻译的作品并下载汉化版。"
+    }
   }
 }

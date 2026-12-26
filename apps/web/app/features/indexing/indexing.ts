@@ -1,4 +1,3 @@
-import { characterPath } from '~/features/character'
 import { developerPath, developersPath } from '~/features/developer'
 import { docPath, docsPath, type Doc } from '~/features/docs'
 import { gamePath } from '~/features/game'
@@ -6,6 +5,7 @@ import { resourcePath } from '~/features/resource'
 import { translatorPath, translatorsPath } from '~/features/translator'
 import { walkthroughPath } from '~/features/walkthrough'
 import type { Schema } from '~/shared/api/types'
+import { locales } from '~/shared/i18n/locale'
 import { indexedLocale } from '~/shared/seo/seo'
 
 export type SitemapSection = Schema<'SitemapSectionDTO'>
@@ -23,27 +23,25 @@ const pathsOf: Readonly<Record<Section, (entry: SitemapEntry) => string>> = {
   resource: entry => resourcePath(locale, entry.id),
   walkthrough: entry => walkthroughPath(locale, entry.game_id ?? 0, entry.id),
   developer: entry => developerPath(locale, entry.id),
-  character: entry => characterPath(locale, entry.id),
   translator: entry => translatorPath(locale, entry.id),
 }
 
-export const privatePaths = [
-  '/api/',
-  '/resources/',
-  '/out/',
-  '/*/search',
-  '/*/upload',
-  '/*/user/uploads',
-  '/*/user/favorites',
-  '/*/user/settings',
-  '/*/user/password',
-  '/*/message',
-  '/*/sponsor/new',
-  '/*/sponsor/orders/',
-  '/*/admin',
-  '/*/login',
-  '/*/register',
-  '/*/game/*/walkthrough/edit',
+const closedPaths = ['/api/', '/resources/', '/out/']
+
+const privatePages = [
+  '/search',
+  '/upload',
+  '/user/uploads',
+  '/user/favorites',
+  '/user/settings',
+  '/user/password',
+  '/message',
+  '/sponsor/new',
+  '/sponsor/orders/',
+  '/admin',
+  '/login',
+  '/register',
+  '/game/*/walkthrough/edit',
 ]
 
 const head =
@@ -59,7 +57,11 @@ function escaped(text: string): string {
 }
 
 export function robotsText(siteUrl: string): string {
-  const lines = ['User-agent: *', 'Allow: /', ...privatePaths.map(path => `Disallow: ${path}`)]
+  const closed = [
+    ...closedPaths,
+    ...locales.flatMap(language => privatePages.map(page => `/${language}${page}`)),
+  ]
+  const lines = ['User-agent: *', 'Allow: /', ...closed.map(path => `Disallow: ${path}`)]
   return `${lines.join('\n')}\n\nSitemap: ${siteUrl}/sitemap.xml\n`
 }
 

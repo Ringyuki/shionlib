@@ -14,6 +14,11 @@
   "fieldPlaceholder": "名前を入力して検索または追加",
   "create": "「{name}」を追加",
   "seo": {
-    "lead": "{name}が翻訳した作品は {count, number} 本あり、{known}などが含まれます。"
+    "lead": "{name}が翻訳した作品は {count, number} 本あり、{known}などが含まれます。",
+    "titled": "{name} の翻訳作品（{count, number} 本）",
+    "index": {
+      "title": "Galgame 翻訳グループ一覧",
+      "description": "Shionlib に収録されている Galgame の翻訳グループと個人翻訳者を掲載し、翻訳作品の確認とダウンロードができます。"
+    }
   }
 }

@@ -5,6 +5,10 @@ import { clipped, shareImage, type HeadTexts, type PageHead } from '~/shared/seo
 import { breadcrumbs } from '~/shared/seo/structured-data'
 import { translatorPath, translatorsPath, type TranslatorContent } from './translator'
 
+export function translatorsHead({ messages }: HeadTexts): PageHead {
+  return messages.translator.seo.index
+}
+
 export function translatorHead(
   { translator, works }: TranslatorContent,
   texts: HeadTexts,
@@ -14,12 +18,16 @@ export function translatorHead(
   const format = createFormatter({ locale, timeZone: siteTimeZone })
   const known = format.list(works.games.slice(0, 3).map(game => gameTitle(game, locale)))
   return {
-    title: translator.name,
+    title:
+      works.total === 0
+        ? translator.name
+        : t('titled', { name: translator.name, count: works.total }),
     description:
       works.total === 0
         ? undefined
         : clipped(t('lead', { name: translator.name, count: works.total, known })),
     image: shareImage(`/translator/${translator.id}`, translator.name),
+    indexable: works.total > 0,
     structured: at => [
       breadcrumbs(at, [
         { name: messages.translator.title, path: translatorsPath(locale) },

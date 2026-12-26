@@ -1,1 +1,1 @@
-export { privatePaths } from './indexing'
+export { robotsText } from './indexing'

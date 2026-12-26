@@ -38,6 +38,7 @@
     "named": "{name}（{original}）",
     "titled": "{name} - {game}",
     "lead": "{name}は『{game}』の登場人物です。",
-    "voiced": "{name}は『{game}』の登場人物です（CV：{actor}）。"
+    "voiced": "{name}は『{game}』の登場人物です（CV：{actor}）。",
+    "cast": "『{game}』の登場キャラクターは {count, number} 人で、{known}などが含まれます。"
   }
 }

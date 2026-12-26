@@ -1,4 +1,8 @@
 {
   "title": "Friend Links",
-  "empty": "No friend links"
+  "empty": "No friend links",
+  "seo": {
+    "title": "Friend Links",
+    "description": "Friend links of Shionlib."
+  }
 }

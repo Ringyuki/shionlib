@@ -79,5 +79,9 @@
   },
   "issue": {
     "amount": "金額を入力してください"
+  },
+  "seo": {
+    "title": "スポンサーウォール",
+    "description": "Shionlib を支援しているスポンサー。"
   }
 }
