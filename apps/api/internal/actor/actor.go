@@ -19,6 +19,8 @@ const (
 	ContentLimitJustShow    ContentLimit = 3
 )
 
+const ContentLimitOfNewAccounts = ContentLimitShowSpoiler
+
 type Actor struct {
 	UserID       int
 	SessionID    int
@@ -39,6 +41,10 @@ func (a Actor) IncludesRated() bool {
 	return a.ContentLimit.IncludesRated()
 }
 
+func (a Actor) SeesRated() bool {
+	return a.ContentLimit.SeesRated()
+}
+
 func (a Actor) AtLeast(role Role) bool {
 	return a.Authenticated() && a.Role >= role
 }
@@ -52,6 +58,10 @@ func (c ContentLimit) MasksRated() bool {
 }
 
 func (c ContentLimit) IncludesRated() bool {
+	return c.MasksRated() || c.SeesRated()
+}
+
+func (c ContentLimit) SeesRated() bool {
 	return c == ContentLimitShowSpoiler || c == ContentLimitJustShow
 }
 

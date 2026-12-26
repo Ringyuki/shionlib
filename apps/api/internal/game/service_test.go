@@ -67,10 +67,19 @@ func TestListResolvesVisibilityAndResourcePreference(t *testing.T) {
 	page := game.Page{Number: 1, Size: 10}
 
 	cards, total, err := f.service.List(ctx, guest, game.ListQuery{Page: page})
-	if err != nil || total != 1 || !slices.Equal(ids(cards), []int{1}) {
-		t.Fatalf("guests see safe games with resources only: %v %d %v", ids(cards), total, err)
+	if err != nil || total != 3 || !slices.Equal(ids(cards), []int{3, 2, 1}) {
+		t.Fatalf("guests see every game with resources: %v %d %v", ids(cards), total, err)
 	}
-	if filter := f.catalog.LastFilter; !filter.ExcludeRated || !filter.OnlyWithResources || filter.SortBy != game.SortByReleaseDate || filter.SortOrder != game.SortDescending {
+	if covers := cards[1].Covers; len(covers) != 2 || covers[0].Masked || !covers[1].Masked || covers[1].URL != "masked:rated.webp" {
+		t.Fatalf("a list gives guests adult covers blurred: %+v", covers)
+	}
+	if cards, total, err := f.service.List(ctx, strictUser, game.ListQuery{Page: page}); err != nil || total != 1 || !slices.Equal(ids(cards), []int{1}) || !f.catalog.LastFilter.ExcludeRated {
+		t.Fatalf("viewers who hide adult games see the others: %v %d %v", ids(cards), total, err)
+	}
+	if _, _, err := f.service.List(ctx, guest, game.ListQuery{Page: page}); err != nil {
+		t.Fatal(err)
+	}
+	if filter := f.catalog.LastFilter; filter.ExcludeRated || !filter.OnlyWithResources || filter.SortBy != game.SortByReleaseDate || filter.SortOrder != game.SortDescending {
 		t.Fatalf("unexpected guest filter %+v", filter)
 	}
 
@@ -94,7 +103,7 @@ func TestListResolvesVisibilityAndResourcePreference(t *testing.T) {
 	}
 
 	cards, _, _ = f.service.List(ctx, guest, game.ListQuery{Page: page, Resources: game.ResourcesAny})
-	if !slices.Equal(ids(cards), []int{4, 1}) || f.catalog.LastFilter.OnlyWithResources {
+	if !slices.Equal(ids(cards), []int{4, 3, 2, 1}) || f.catalog.LastFilter.OnlyWithResources {
 		t.Fatalf("guests can ask for games without resources too: %v %+v", ids(cards), f.catalog.LastFilter)
 	}
 
@@ -186,16 +195,17 @@ func TestReleasePeriods(t *testing.T) {
 func TestRandomDrawsFromVisibleGames(t *testing.T) {
 	ctx := context.Background()
 	f := newFixture(safe(1), ratedCover(2))
-	id, ok, err := f.service.Random(ctx, guest)
+	id, ok, err := f.service.Random(ctx, strictUser)
 	if err != nil || !ok || id != 1 {
 		t.Fatalf("strict viewers only draw safe games: %d %v %v", id, ok, err)
 	}
-	id, ok, _ = f.service.Random(ctx, permissive)
-	if !ok || id != 2 {
-		t.Fatalf("permissive viewers draw from every game: %d %v", id, ok)
+	for _, viewer := range []actor.Actor{guest, permissive} {
+		if id, ok, _ = f.service.Random(ctx, viewer); !ok || id != 2 {
+			t.Fatalf("guests and permissive viewers draw from every game: %d %v", id, ok)
+		}
 	}
 	empty := newFixture(nsfw(1))
-	if _, ok, err := empty.service.Random(ctx, guest); ok || err != nil {
+	if _, ok, err := empty.service.Random(ctx, strictUser); ok || err != nil {
 		t.Fatalf("nothing to draw: %v %v", ok, err)
 	}
 }
@@ -205,7 +215,7 @@ func TestRecentUpdatesKeepScoreOrderAndFilter(t *testing.T) {
 	hidden.Hidden = true
 	f := newFixture(safe(1), ratedCover(2), hidden, safe(9))
 	f.recent.IDs = []int{2, 1, 9, 3, 404}
-	cards, total, err := f.service.RecentUpdates(context.Background(), guest, game.Page{Number: 1, Size: 10})
+	cards, total, err := f.service.RecentUpdates(context.Background(), strictUser, game.Page{Number: 1, Size: 10})
 	if err != nil || total != 5 || !slices.Equal(ids(cards), []int{1, 9}) {
 		t.Fatalf("unexpected recent updates %v %d %v", ids(cards), total, err)
 	}
@@ -268,12 +278,19 @@ func TestDetailVisibility(t *testing.T) {
 		t.Fatalf("permissive viewers get every image: %+v", full)
 	}
 
-	details, err := f.service.Details(ctx, guest, 1)
+	details, err := f.service.Details(ctx, strictUser, 1)
 	if err != nil || len(details.Images) != 1 || details.Images[0].URL != "safe.webp" || details.ImagesWithheld {
 		t.Fatalf("details filter rated images for strict viewers: %+v %v", details.Images, err)
 	}
 	if len(details.Relations) != 1 || details.Relations[0].ID != 10 || details.Relations[0].Target.ID != 2 || details.Relations[0].Target.TitleJP != "safe" {
 		t.Fatalf("strict viewers only see safe visible relation targets: %+v", details.Relations)
+	}
+	open, err := f.service.Details(ctx, guest, 1)
+	if err != nil || len(open.Images) != 1 || open.Images[0].URL != "safe.webp" {
+		t.Fatalf("guests get no adult screenshots: %+v %v", open.Images, err)
+	}
+	if len(open.Relations) != 2 || open.Relations[1].Target.Covers[1].URL != "masked:rated.webp" {
+		t.Fatalf("guests see rated relation targets with a blurred cover: %+v", open.Relations)
 	}
 	all, _ := f.service.Details(ctx, permissive, 1)
 	if len(all.Relations) != 2 || len(all.Relations[1].Target.Covers) != 2 {

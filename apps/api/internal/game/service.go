@@ -96,7 +96,7 @@ func (s *Service) Get(ctx context.Context, viewer actor.Actor, id int) (Detail, 
 	if err != nil {
 		return Detail{}, err
 	}
-	if !viewer.IncludesRated() {
+	if !viewer.SeesRated() {
 		detail.Images = nil
 		detail.ImagesWithheld = true
 	}

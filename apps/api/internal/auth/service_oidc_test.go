@@ -126,7 +126,7 @@ func TestOIDCLoginProvisionsAndReusesAccounts(t *testing.T) {
 		t.Fatalf("exchange must carry the verifier and nonce: %+v", exchange)
 	}
 	created, found, _ := f.users.FindByEmail(context.Background(), "new@example.test")
-	if !found || created.Name != "ringyuki" || created.EmailVerifiedAt == nil || created.HasPassword() || created.ContentLimit != actor.ContentLimitNeverShow {
+	if !found || created.Name != "ringyuki" || created.EmailVerifiedAt == nil || created.HasPassword() || created.ContentLimit != actor.ContentLimitShowSpoiler {
 		t.Fatalf("unexpected provisioned user %+v", created)
 	}
 	if !f.users.HasDefaultFavorite(created.ID) {

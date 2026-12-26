@@ -19,6 +19,7 @@ import (
 var (
 	guest      = actor.Guest()
 	permissive = actor.Actor{UserID: 2, Role: actor.RoleUser, ContentLimit: actor.ContentLimitShowSpoiler}
+	strict     = actor.Actor{UserID: 3, Role: actor.RoleUser, ContentLimit: actor.ContentLimitNeverShow}
 )
 
 type fixture struct {
@@ -107,12 +108,12 @@ func TestSearchMapsUpstreamHitsToLocalEntriesInUpstreamOrder(t *testing.T) {
 	f.catalog.Links[catalog.EntityDeveloper] = map[string]int{"5": 50, "7": 51}
 	f.catalog.Links[catalog.EntityCharacter] = map[string]int{"9": 90, "8": 91}
 
-	results, err := f.service.Search(context.Background(), guest, anyResource(" サクラ "))
+	results, err := f.service.Search(context.Background(), strict, anyResource(" サクラ "))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if ids := gameIDs(results.Games.Items); !slices.Equal(ids, []int{3, 1}) || results.Games.Total != 6 {
-		t.Fatalf("guests skip rated and hidden games, duplicates collapse, games without resources stay: %v total %d", ids, results.Games.Total)
+		t.Fatalf("viewers who hide adult games skip rated and hidden ones, duplicates collapse, games without resources stay: %v total %d", ids, results.Games.Total)
 	}
 	if len(results.Developers.Items) != 1 || results.Developers.Items[0].Name != "枕" || results.Developers.Total != 3 {
 		t.Fatalf("developers without a visible game are left out: %+v", results.Developers)
@@ -133,9 +134,11 @@ func TestSearchMapsUpstreamHitsToLocalEntriesInUpstreamOrder(t *testing.T) {
 		t.Fatalf("the query is trimmed before reaching the source: %v", f.catalog.Searches)
 	}
 
-	permitted, err := f.service.Search(context.Background(), permissive, anyResource("サクラ"))
-	if err != nil || !slices.Equal(gameIDs(permitted.Games.Items), []int{3, 2, 1}) {
-		t.Fatalf("permissive viewers see rated games: %v %v", gameIDs(permitted.Games.Items), err)
+	for _, viewer := range []actor.Actor{guest, permissive} {
+		permitted, err := f.service.Search(context.Background(), viewer, anyResource("サクラ"))
+		if err != nil || !slices.Equal(gameIDs(permitted.Games.Items), []int{3, 2, 1}) {
+			t.Fatalf("guests and permissive viewers find rated games: %v %v", gameIDs(permitted.Games.Items), err)
+		}
 	}
 }
 
@@ -149,9 +152,9 @@ func TestSearchFindsGamesByReferenceWithoutTheSource(t *testing.T) {
 	f := newFixture(referenced, rated, entry(3, false, true))
 
 	for _, q := range []string{"vid:17", "v17"} {
-		results, err := f.service.Search(context.Background(), guest, everything(q))
+		results, err := f.service.Search(context.Background(), strict, everything(q))
 		if err != nil || !slices.Equal(gameIDs(results.Games.Items), []int{1}) || results.Games.Total != 1 {
-			t.Fatalf("%s: guests see the safe one of the two games sharing the VNDB id: %v total %d %v", q, gameIDs(results.Games.Items), results.Games.Total, err)
+			t.Fatalf("%s: viewers who hide adult games see the safe one of the two games sharing the VNDB id: %v total %d %v", q, gameIDs(results.Games.Items), results.Games.Total, err)
 		}
 		if len(results.Developers.Items) != 0 || len(results.Characters.Items) != 0 {
 			t.Fatalf("%s: references only name games: %+v %+v", q, results.Developers, results.Characters)
@@ -285,11 +288,14 @@ func TestSuggestMatchesLocalTitles(t *testing.T) {
 	if _, err := f.service.Suggest(ctx, permissive, "千", 1); err != nil {
 		t.Fatal(err)
 	}
-	want := []game.Visibility{{ExcludeRated: true, OnlyWithResources: true}, {OnlyWithResources: true}, {}}
+	if _, err := f.service.Suggest(ctx, strict, "千", 1); err != nil {
+		t.Fatal(err)
+	}
+	want := []game.Visibility{{OnlyWithResources: true}, {OnlyWithResources: true}, {}, {ExcludeRated: true, OnlyWithResources: true}}
 	if !slices.Equal(f.titles.Visibility, want) {
 		t.Fatalf("visibility follows the viewer's content limit and resource setting: %v", f.titles.Visibility)
 	}
-	if blank, err := f.service.Suggest(ctx, guest, "  ", 10); err != nil || blank == nil || len(blank) != 0 || len(f.titles.Visibility) != 3 {
+	if blank, err := f.service.Suggest(ctx, guest, "  ", 10); err != nil || blank == nil || len(blank) != 0 || len(f.titles.Visibility) != 4 {
 		t.Fatalf("blank prefixes skip the store: %v %v", blank, err)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Ringyuki/shionlib/apps/api/internal/actor"
@@ -89,8 +90,11 @@ func TestSearchReturnsOneSectionPerKind(t *testing.T) {
 	resp := e.server.Do(apitest.Request{Method: http.MethodGet, Path: "/search?q=%E5%8D%83&types=game&types=developer&types=character&pageSize=5"})
 	e.server.Expect(resp, http.StatusOK, 0)
 	got := decode(t, resp.Data)
-	if len(got.Games.Items) != 1 || got.Games.Items[0].ID != 1 || got.Games.Items[0].TitleJP != "千恋＊万花" || got.Games.Total != 1 {
-		t.Fatalf("guests only get safe games with resources, in source order: %s", resp.Data)
+	if len(got.Games.Items) != 2 || got.Games.Items[0].ID != 2 || got.Games.Items[1].TitleJP != "千恋＊万花" || got.Games.Total != 2 {
+		t.Fatalf("guests get every game with resources, in source order: %s", resp.Data)
+	}
+	if body := string(resp.Data); !strings.Contains(body, `"url":"masked:r.webp"`) || strings.Contains(body, `"url":"r.webp"`) {
+		t.Fatalf("an adult cover reaches guests blurred: %s", body)
 	}
 	if string(got.Developers) != `{"items":[{"id":50,"name":"枕","aliases":[],"logo":"m.webp","logo_thumb_hash":"m-hash","works_count":3}],"total":1}` {
 		t.Fatalf("developers %s", got.Developers)

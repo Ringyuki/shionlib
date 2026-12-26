@@ -101,7 +101,7 @@ func (d Detail) Rated() bool {
 }
 
 func (d Detail) visibleTo(viewer actor.Actor, masker PictureMasker) Detail {
-	if viewer.IncludesRated() {
+	if viewer.SeesRated() {
 		return d
 	}
 	visible := d

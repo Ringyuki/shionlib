@@ -262,7 +262,7 @@ func (o *OIDCService) provision(ctx context.Context, claims IdentityClaims) (use
 			Name:            name,
 			Email:           claims.Email,
 			Lang:            user.LangEN,
-			ContentLimit:    actor.ContentLimitNeverShow,
+			ContentLimit:    actor.ContentLimitOfNewAccounts,
 			EmailVerifiedAt: &verifiedAt,
 		})
 		if err != nil {
